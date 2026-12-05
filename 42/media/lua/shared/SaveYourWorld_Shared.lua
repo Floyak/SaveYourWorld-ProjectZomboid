@@ -1,0 +1,54 @@
+SaveYourWorld = SaveYourWorld or {}
+
+SaveYourWorld.MOD_ID = "SaveYourWorld"
+
+-- Indicator timing constants (in real milliseconds)
+SaveYourWorld.COUNTDOWN_MS = 3000
+SaveYourWorld.COMPLETE_MS = 1000
+SaveYourWorld.SAFE_CALM_MS = 2000
+SaveYourWorld.MANUAL_COOLDOWN_MS = 2000
+
+-- Indicator position modes (matches ComboBox indices in ModOptions)
+SaveYourWorld.POS_BOTTOM_LEFT = 1
+SaveYourWorld.POS_BOTTOM_RIGHT = 2
+SaveYourWorld.POS_TOP_LEFT = 3
+SaveYourWorld.POS_TOP_RIGHT = 4
+SaveYourWorld.POS_CUSTOM = 5
+
+function SaveYourWorld.getSandboxTable()
+    if SandboxVars and SandboxVars.SaveYourWorld then
+        return SandboxVars.SaveYourWorld
+    end
+    return nil
+end
+
+function SaveYourWorld.isAutoSaveEnabled()
+    local sb = SaveYourWorld.getSandboxTable()
+    if sb and sb.EnableAutoSave ~= nil then
+        return sb.EnableAutoSave == true
+    end
+    return true
+end
+
+function SaveYourWorld.getIntervalMinutes()
+    local sb = SaveYourWorld.getSandboxTable()
+    local mins = sb and tonumber(sb.SaveIntervalMinutes) or 30
+    if not mins or mins < 1 then
+        mins = 1
+    elseif mins > 240 then
+        mins = 240
+    end
+    return mins
+end
+
+function SaveYourWorld.getIntervalMs()
+    return SaveYourWorld.getIntervalMinutes() * 60 * 1000
+end
+
+function SaveYourWorld.isSafeModeEnabled()
+    local sb = SaveYourWorld.getSandboxTable()
+    if sb and sb.SafeAutoSave ~= nil then
+        return sb.SafeAutoSave == true
+    end
+    return true
+end

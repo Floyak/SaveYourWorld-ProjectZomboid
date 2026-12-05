@@ -1,0 +1,21 @@
+{
+    "UI_SaveYourWorld_MenuSave": "SAVE",
+    "UI_SaveYourWorld_OptionsTitle": "SaveYourWorld",
+    "UI_SaveYourWorld_OptionsDesc": "Configure visibility and screen placement of the SD card save indicator. Auto-save timer and microfreeze protection are set in Sandbox Options.",
+    "UI_SaveYourWorld_ShowIndicator": "Show Save Indicator",
+    "UI_SaveYourWorld_ShowIndicator_tooltip": "Shows the SD card indicator for 3 seconds before an auto-save and for 1 second after saving completes.",
+    "UI_SaveYourWorld_IndicatorPosition": "Indicator Position",
+    "UI_SaveYourWorld_IndicatorPosition_tooltip": "Select one of the four screen corners or Custom to place the indicator anywhere on screen.",
+    "UI_SaveYourWorld_Pos_BottomLeft": "Bottom Left",
+    "UI_SaveYourWorld_Pos_BottomRight": "Bottom Right",
+    "UI_SaveYourWorld_Pos_TopLeft": "Top Left",
+    "UI_SaveYourWorld_Pos_TopRight": "Top Right",
+    "UI_SaveYourWorld_Pos_Custom": "Custom",
+    "UI_SaveYourWorld_CustomX": "Custom Position X",
+    "UI_SaveYourWorld_CustomX_tooltip": "Horizontal screen coordinate (0 = left edge, 100 = right edge) when Indicator Position is set to Custom.",
+    "UI_SaveYourWorld_CustomY": "Custom Position Y",
+    "UI_SaveYourWorld_CustomY_tooltip": "Vertical screen coordinate (0 = top edge, 100 = bottom edge) when Indicator Position is set to Custom.",
+    "UI_SaveYourWorld_MoveBtn": "Drag Custom Position in Game",
+    "UI_SaveYourWorld_MoveBtn_tooltip": "Available while in a game: closes menus and unlocks a draggable SD card preview. Left-drag to move, Right-click or Enter to save.",
+    "UI_SaveYourWorld_DragHint": "Drag SD Card with Left Mouse  |  Right-Click or Enter to Lock Position"
+}

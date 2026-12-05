@@ -1,0 +1,9 @@
+{
+    "Sandbox_SaveYourWorld": "SaveYourWorld",
+    "Sandbox_SaveYourWorld_EnableAutoSave": "Enable Auto-Save",
+    "Sandbox_SaveYourWorld_EnableAutoSave_tooltip": "Automatically saves the world in the background at the configured real-time interval.",
+    "Sandbox_SaveYourWorld_SaveIntervalMinutes": "Auto-Save Interval (Real Minutes)",
+    "Sandbox_SaveYourWorld_SaveIntervalMinutes_tooltip": "Real-time minutes between automatic world saves. The timer pauses while the game is paused.",
+    "Sandbox_SaveYourWorld_SafeAutoSave": "Safe Auto-Save (Microfreeze Protection)",
+    "Sandbox_SaveYourWorld_SafeAutoSave_tooltip": "Postpones scheduled auto-saves while zombies are chasing or very close, during attacks or climbing, or while driving a moving vehicle."
+}

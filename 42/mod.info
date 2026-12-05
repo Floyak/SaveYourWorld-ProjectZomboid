@@ -1,0 +1,10 @@
+name=SaveYourWorld
+id=SaveYourWorld
+description=Automatically saves your world at a configurable real-time interval with microfreeze protection during combat or driving, adds a manual SAVE button to the pause menu (Solo & Co-op Host/Admin), and displays a customizable SD-card save indicator.
+poster=poster.png
+icon=icon.png
+category=features
+author=Floyak
+url=https://github.com/Floyak/SaveYourWorld-ProjectZomboid
+modversion=1.0.0
+versionMin=42.0

@@ -1,0 +1,306 @@
+if isServer() then return end
+
+require "SaveYourWorld_Shared"
+require "SaveYourWorld_ModOptions"
+require "SaveYourWorld_IndicatorUI"
+
+SaveYourWorld.Runtime = {
+    elapsedMs = 0,
+    calmMs = SaveYourWorld.SAFE_CALM_MS,
+    state = "idle",          -- "idle" | "waiting_safe" | "countdown"
+    countdownElapsedMs = 0,
+    lastTickRealMs = nil,
+    lastManualSaveMs = 0,
+}
+
+-- Returns true if the local player is allowed to trigger a world save
+-- (Solo player, Co-op Host, or Server Admin)
+function SaveYourWorld.canControlWorldSave()
+    if not isClient() then
+        return true
+    end
+    if isCoopHost and isCoopHost() then
+        return true
+    end
+    if isAdmin and isAdmin() then
+        return true
+    end
+    local player = getSpecificPlayer(0) or getPlayer()
+    if player and player.getRole then
+        local role = player:getRole()
+        if role then
+            if role.hasAdminPower and role:hasAdminPower() then
+                return true
+            end
+            if Capability and Capability.SaveWorld and role.hasCapability and role:hasCapability(Capability.SaveWorld) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Returns true if local client runs the primary auto-save timer (Solo or Co-op Host)
+local function isLocalAutoSaveAuthority()
+    if not isClient() then
+        return true
+    end
+    if isCoopHost and isCoopHost() then
+        return true
+    end
+    return false
+end
+
+local function isSimulationPaused()
+    if isGamePaused and isGamePaused() then
+        return true
+    end
+    if getGameSpeed and getGameSpeed() <= 0 then
+        return true
+    end
+    if MainScreen and MainScreen.instance and MainScreen.instance.inGame and MainScreen.instance:isVisible() then
+        return true
+    end
+    return false
+end
+
+-- Checks whether saving right now would risk a lethal microfreeze for the player
+function SaveYourWorld.isPlayerSafeToSave(player)
+    if not player then
+        return false
+    end
+    if player.isDead and player:isDead() then
+        return false
+    end
+
+    -- 1. Moving vehicle check
+    if player.getVehicle then
+        local vehicle = player:getVehicle()
+        if vehicle and vehicle.getCurrentSpeedKmHour then
+            local speed = math.abs(vehicle:getCurrentSpeedKmHour())
+            if speed > 3.0 then
+                return false
+            end
+        end
+    end
+
+    -- 2. Nearby / chasing zombie pressure check
+    if player.getStats then
+        local stats = player:getStats()
+        if stats then
+            if stats.getNumVeryCloseZombies and stats:getNumVeryCloseZombies() > 0 then
+                return false
+            end
+            if stats.getNumChasingZombies and stats:getNumChasingZombies() > 0 then
+                return false
+            end
+            if player.isAiming and player:isAiming() and stats.getNumVisibleZombies and stats:getNumVisibleZombies() > 0 then
+                return false
+            end
+        end
+    end
+
+    -- 3. Active combat swing, climbing, or fire check
+    if player.isAttacking and player:isAttacking() then
+        return false
+    end
+    if player.isOnFire and player:isOnFire() then
+        return false
+    end
+    if player.isClimbOverWall and player:isClimbOverWall() then
+        return false
+    end
+    if player.isClimbing and player:isClimbing() then
+        return false
+    end
+    if player.isClimbingThroughWindow and player:isClimbingThroughWindow() then
+        return false
+    end
+
+    return true
+end
+
+function SaveYourWorld.isManualSaveOnCooldown()
+    local now = getTimestampMs and getTimestampMs() or 0
+    return (now - SaveYourWorld.Runtime.lastManualSaveMs) < SaveYourWorld.MANUAL_COOLDOWN_MS
+end
+
+-- Resets auto-save timer back to 0 (called after both auto-saves and manual Esc -> SAVE)
+function SaveYourWorld.resetAutoSaveCycle()
+    local rt = SaveYourWorld.Runtime
+    rt.elapsedMs = 0
+    rt.countdownElapsedMs = 0
+    rt.state = "idle"
+    rt.lastTickRealMs = getTimestampMs and getTimestampMs() or nil
+end
+
+-- Performs the actual engine save for Solo or Co-op Host / Server Admin
+function SaveYourWorld.performSave(isManual)
+    if not SaveYourWorld.canControlWorldSave() then
+        return false
+    end
+
+    local now = getTimestampMs and getTimestampMs() or 0
+    if isManual then
+        if (now - SaveYourWorld.Runtime.lastManualSaveMs) < SaveYourWorld.MANUAL_COOLDOWN_MS then
+            return false
+        end
+        SaveYourWorld.Runtime.lastManualSaveMs = now
+    end
+
+    SaveYourWorld.resetAutoSaveCycle()
+
+    if isClient() then
+        -- Co-op Host or Server Admin: trigger server world + character save
+        SendCommandToServer("/save")
+        local player = getSpecificPlayer(0) or getPlayer()
+        if player and sendClientCommand then
+            sendClientCommand(player, SaveYourWorld.MOD_ID, "BroadcastPhase", { phase = "complete" })
+        end
+    else
+        -- Singleplayer: invoke native engine save(doCharacter = true)
+        local ok, err = pcall(function()
+            save(true)
+        end)
+        if not ok then
+            print("[SaveYourWorld] Error calling save(true): " .. tostring(err))
+            SaveYourWorld.hideIndicator()
+            return false
+        end
+    end
+
+    SaveYourWorld.showCompleteIndicator(SaveYourWorld.COMPLETE_MS)
+    print("[SaveYourWorld] World saved (" .. (isManual and "Manual" or "Auto-Save") .. ").")
+    return true
+end
+
+local function notifyCoopClientsPhase(phase)
+    if isClient() and isCoopHost and isCoopHost() and sendClientCommand then
+        local player = getSpecificPlayer(0) or getPlayer()
+        if player then
+            sendClientCommand(player, SaveYourWorld.MOD_ID, "BroadcastPhase", { phase = phase })
+        end
+    end
+end
+
+local function onTickAutoSave()
+    if not isLocalAutoSaveAuthority() then
+        return
+    end
+
+    local rt = SaveYourWorld.Runtime
+    local now = getTimestampMs and getTimestampMs() or nil
+
+    if not SaveYourWorld.isAutoSaveEnabled() then
+        if rt.state == "countdown" then
+            SaveYourWorld.hideIndicator()
+            notifyCoopClientsPhase("cancel")
+        end
+        rt.state = "idle"
+        rt.elapsedMs = 0
+        rt.countdownElapsedMs = 0
+        rt.lastTickRealMs = now
+        return
+    end
+
+    if isSimulationPaused() then
+        rt.lastTickRealMs = now
+        return
+    end
+
+    local player = getSpecificPlayer(0) or getPlayer()
+    if not player or (player.isDead and player:isDead()) then
+        if rt.state == "countdown" then
+            SaveYourWorld.hideIndicator()
+            notifyCoopClientsPhase("cancel")
+        end
+        rt.state = "idle"
+        rt.lastTickRealMs = now
+        return
+    end
+
+    local dt = 16
+    if now then
+        if rt.lastTickRealMs then
+            dt = math.max(0, math.min(now - rt.lastTickRealMs, 250))
+        end
+        rt.lastTickRealMs = now
+    else
+        dt = math.max(0, math.min(UIManager.getMillisSinceLastRender() or 16, 250))
+    end
+
+    local safeNow = true
+    if SaveYourWorld.isSafeModeEnabled() then
+        safeNow = SaveYourWorld.isPlayerSafeToSave(player)
+        if safeNow then
+            rt.calmMs = math.min(SaveYourWorld.SAFE_CALM_MS, rt.calmMs + dt)
+        else
+            rt.calmMs = 0
+        end
+    else
+        rt.calmMs = SaveYourWorld.SAFE_CALM_MS
+    end
+
+    if rt.state == "idle" then
+        rt.elapsedMs = rt.elapsedMs + dt
+        if rt.elapsedMs >= SaveYourWorld.getIntervalMs() then
+            if safeNow and rt.calmMs >= SaveYourWorld.SAFE_CALM_MS then
+                rt.state = "countdown"
+                rt.countdownElapsedMs = 0
+                SaveYourWorld.startCountdownIndicator(SaveYourWorld.COUNTDOWN_MS)
+                notifyCoopClientsPhase("countdown")
+            else
+                rt.state = "waiting_safe"
+            end
+        end
+    elseif rt.state == "waiting_safe" then
+        if safeNow and rt.calmMs >= SaveYourWorld.SAFE_CALM_MS then
+            rt.state = "countdown"
+            rt.countdownElapsedMs = 0
+            SaveYourWorld.startCountdownIndicator(SaveYourWorld.COUNTDOWN_MS)
+            notifyCoopClientsPhase("countdown")
+        end
+    elseif rt.state == "countdown" then
+        -- Abort countdown immediately if sudden danger appears during the 3s window
+        if SaveYourWorld.isSafeModeEnabled() and not safeNow then
+            rt.state = "waiting_safe"
+            rt.countdownElapsedMs = 0
+            SaveYourWorld.hideIndicator()
+            notifyCoopClientsPhase("cancel")
+            return
+        end
+
+        rt.countdownElapsedMs = rt.countdownElapsedMs + dt
+        if rt.countdownElapsedMs >= SaveYourWorld.COUNTDOWN_MS then
+            SaveYourWorld.performSave(false)
+        end
+    end
+end
+
+local function onServerCommand(module, command, args)
+    if module ~= SaveYourWorld.MOD_ID then return end
+    -- Local authority already drives its own indicator directly
+    if isLocalAutoSaveAuthority() then return end
+
+    if command == "IndicatorPhase" and args then
+        if args.phase == "countdown" then
+            SaveYourWorld.remoteCountdownActive = true
+            SaveYourWorld.startCountdownIndicator(SaveYourWorld.COUNTDOWN_MS)
+        elseif args.phase == "complete" then
+            SaveYourWorld.remoteCountdownActive = false
+            SaveYourWorld.showCompleteIndicator(SaveYourWorld.COMPLETE_MS)
+        elseif args.phase == "cancel" then
+            SaveYourWorld.remoteCountdownActive = false
+            SaveYourWorld.hideIndicator()
+        end
+    end
+end
+
+local function onGameStartInit()
+    SaveYourWorld.resetAutoSaveCycle()
+    SaveYourWorld.hideIndicator()
+end
+
+Events.OnGameStart.Add(onGameStartInit)
+Events.OnTick.Add(onTickAutoSave)
+Events.OnServerCommand.Add(onServerCommand)
