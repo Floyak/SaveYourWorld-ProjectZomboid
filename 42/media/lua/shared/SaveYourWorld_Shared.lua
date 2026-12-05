@@ -15,6 +15,12 @@ SaveYourWorld.POS_TOP_LEFT = 3
 SaveYourWorld.POS_TOP_RIGHT = 4
 SaveYourWorld.POS_CUSTOM = 5
 
+-- Indicator size modes (matches ComboBox indices in ModOptions)
+SaveYourWorld.SIZE_SMALL = 1   -- 128x128
+SaveYourWorld.SIZE_MEDIUM = 2  -- 256x256
+SaveYourWorld.SIZE_LARGE = 3   -- 512x512
+SaveYourWorld.SIZE_CUSTOM = 4  -- Custom pixel size
+
 function SaveYourWorld.getSandboxTable()
     if SandboxVars and SandboxVars.SaveYourWorld then
         return SandboxVars.SaveYourWorld

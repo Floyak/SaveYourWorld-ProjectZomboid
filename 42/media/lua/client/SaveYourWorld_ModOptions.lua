@@ -38,6 +38,26 @@ local function initModOptions()
         "UI_SaveYourWorld_ShowIndicator_tooltip"
     )
 
+    local sizeCombo = opts:addComboBox(
+        "IndicatorSize",
+        "UI_SaveYourWorld_IndicatorSize",
+        "UI_SaveYourWorld_IndicatorSize_tooltip"
+    )
+    sizeCombo:addItem("UI_SaveYourWorld_Size_Small", true)
+    sizeCombo:addItem("UI_SaveYourWorld_Size_Medium", false)
+    sizeCombo:addItem("UI_SaveYourWorld_Size_Large", false)
+    sizeCombo:addItem("UI_SaveYourWorld_Size_Custom", false)
+
+    opts:addSlider(
+        "CustomSize",
+        "UI_SaveYourWorld_CustomSize",
+        16,
+        512,
+        1,
+        128,
+        "UI_SaveYourWorld_CustomSize_tooltip"
+    )
+
     local posCombo = opts:addComboBox(
         "IndicatorPosition",
         "UI_SaveYourWorld_IndicatorPosition",
@@ -88,6 +108,32 @@ function SaveYourWorld.shouldShowIndicator()
         end
     end
     return true
+end
+
+function SaveYourWorld.getIndicatorSizeMode()
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if opts then
+        local opt = opts:getOption("IndicatorSize")
+        if opt and opt.getValue then
+            local val = tonumber(opt:getValue()) or SaveYourWorld.SIZE_SMALL
+            if val >= 1 and val <= 4 then
+                return val
+            end
+        end
+    end
+    return SaveYourWorld.SIZE_SMALL
+end
+
+function SaveYourWorld.getCustomIndicatorSize()
+    local px = 128
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if opts then
+        local opt = opts:getOption("CustomSize")
+        if opt and opt.getValue then
+            px = tonumber(opt:getValue()) or px
+        end
+    end
+    return math.max(16, math.min(512, math.floor(px + 0.5)))
 end
 
 function SaveYourWorld.getIndicatorPositionMode()

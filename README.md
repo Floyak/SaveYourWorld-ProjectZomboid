@@ -15,6 +15,7 @@
 - **Customizable SD Card Indicator (`Options -> Mods -> SaveYourWorld`):**
   - Displays `time_save` for **3 seconds** prior to auto-saving and `complite_save` for **1 second** once saving finishes.
   - Toggle visibility on/off (`Show Save Indicator`).
+  - Choose icon size: **Small (`128x128`)**, **Medium (`256x256`)**, **Large (`512x512`)**, or **Custom (`16–512 px`)**.
   - Choose between **Bottom Left**, **Bottom Right**, **Top Left**, **Top Right**, or **Custom** (with both X/Y sliders and live in-game mouse **Drag & Drop** placement).
 
 ---

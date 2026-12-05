@@ -32,9 +32,22 @@ local function getSprites()
 end
 
 function SaveYourWorld.getIndicatorSize()
+    local mode = SaveYourWorld.getIndicatorSizeMode()
+    local size = 128
+    if mode == SaveYourWorld.SIZE_SMALL then
+        size = 128
+    elseif mode == SaveYourWorld.SIZE_MEDIUM then
+        size = 256
+    elseif mode == SaveYourWorld.SIZE_LARGE then
+        size = 512
+    else
+        size = SaveYourWorld.getCustomIndicatorSize()
+    end
+
+    local sw = getCore():getScreenWidth()
     local sh = getCore():getScreenHeight()
-    local scaled = math.floor(sh * 0.072)
-    return math.max(56, math.min(112, scaled))
+    local maxAllowed = math.max(16, math.min(sw, sh))
+    return math.max(16, math.min(maxAllowed, math.floor(size)))
 end
 
 function SaveYourWorld.getIndicatorScreenRect()
@@ -165,15 +178,16 @@ end
 local SaveYourWorld_HUD = ISUIElement:derive("SaveYourWorld_HUD")
 
 function SaveYourWorld_HUD:new()
-    local sw = getCore():getScreenWidth()
-    local sh = getCore():getScreenHeight()
-    local o = ISUIElement:new(0, 0, sw, sh)
+    -- Keep 0x0 size so UIManager.isOverElement / UIElement.isPointOver never hit this HUD
+    -- (UIElement.onRightMouseDown/Up ignore setConsumeMouseEvents(false) when Lua returns nil,
+    -- and UIElement.isPointOver blocks hover/scroll on UI panels underneath).
+    local o = ISUIElement:new(0, 0, 0, 0)
     setmetatable(o, self)
     self.__index = self
     o.anchorLeft = true
-    o.anchorRight = true
+    o.anchorRight = false
     o.anchorTop = true
-    o.anchorBottom = true
+    o.anchorBottom = false
     return o
 end
 
@@ -183,6 +197,12 @@ function SaveYourWorld_HUD:instantiate()
         self.javaObject:setConsumeMouseEvents(false)
     end
 end
+
+function SaveYourWorld_HUD:onMouseDown() return false end
+function SaveYourWorld_HUD:onMouseUp() return false end
+function SaveYourWorld_HUD:onRightMouseDown() return false end
+function SaveYourWorld_HUD:onRightMouseUp() return false end
+function SaveYourWorld_HUD:onMouseWheel() return false end
 
 function SaveYourWorld_HUD:render()
     if MainScreen and MainScreen.instance and MainScreen.instance:isVisible() then
@@ -203,10 +223,6 @@ local function createHudInstance()
 end
 
 local function onResolutionChangeHud(oldw, oldh, neww, newh)
-    if SaveYourWorld.hudElement then
-        SaveYourWorld.hudElement:setWidth(neww)
-        SaveYourWorld.hudElement:setHeight(newh)
-    end
     if SaveYourWorld.dragOverlay then
         SaveYourWorld.dragOverlay:onResolutionChange(neww, newh)
     end
