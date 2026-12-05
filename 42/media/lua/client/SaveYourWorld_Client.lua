@@ -65,10 +65,7 @@ local function isSimulationPaused()
 end
 
 -- Checks whether saving right now would risk a lethal microfreeze for the player
-function SaveYourWorld.isPlayerSafeToSave(player)
-    if not player then
-        return false
-    end
+local function checkPlayerSafeInternal(player)
     if player.isDead and player:isDead() then
         return false
     end
@@ -100,7 +97,7 @@ function SaveYourWorld.isPlayerSafeToSave(player)
         end
     end
 
-    -- 3. Active combat swing, climbing, or fire check
+    -- 3. Active combat swing, climbing, vaulting, or fire check
     if player.isAttacking and player:isAttacking() then
         return false
     end
@@ -113,11 +110,33 @@ function SaveYourWorld.isPlayerSafeToSave(player)
     if player.isClimbing and player:isClimbing() then
         return false
     end
-    if player.isClimbingThroughWindow and player:isClimbingThroughWindow() then
-        return false
+    if player.getCurrentState then
+        local curState = player:getCurrentState()
+        if curState then
+            if ClimbThroughWindowState and ClimbThroughWindowState.instance and curState == ClimbThroughWindowState.instance() then
+                return false
+            end
+            if ClimbOverFenceState and ClimbOverFenceState.instance and curState == ClimbOverFenceState.instance() then
+                return false
+            end
+            if ClimbSheetRopeState and ClimbSheetRopeState.instance and curState == ClimbSheetRopeState.instance() then
+                return false
+            end
+        end
     end
 
     return true
+end
+
+function SaveYourWorld.isPlayerSafeToSave(player)
+    if not player then
+        return false
+    end
+    local ok, result = pcall(checkPlayerSafeInternal, player)
+    if not ok then
+        return true
+    end
+    return result
 end
 
 function SaveYourWorld.isManualSaveOnCooldown()
