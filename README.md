@@ -1,71 +1,58 @@
-# SaveYourWorld (Project Zomboid — Build 42)
+# SaveYourWorld
 
-**SaveYourWorld** is a lightweight, native Lua mod for **Project Zomboid (Build 42)** that protects your world progress from crashes and power outages using configurable real-time auto-saves, smart microfreeze protection, a pause-menu **SAVE** button, and a customizable pixel-art SD card HUD indicator.
+**Build 42** | **Singleplayer & Co-op Host / Admin** | **Safe to add or remove mid-save**
+
+Ever lost hours of base-building, looting, or driving because Project Zomboid crashed, froze, or the power went out? By default, Zomboid only flushes your active save safely when you quit to the main menu.
+
+**SaveYourWorld** fixes that. It periodically saves your world in the background on a real-time timer, adds a native **SAVE** button right into the `ESC` pause menu, and warns you with a clean pixel-art SD card indicator — while making sure an autosave **never** stutters your game in the middle of a fight or a car crash.
 
 ---
 
 ## Features
 
-- **Configurable Real-Time Auto-Save:** Automatically saves your active world every `30` real-time minutes by default (`1–240` minutes configurable in **Sandbox Options**). The timer pauses automatically whenever the game is paused.
-- **Smart Microfreeze Protection:** Delays (and aborts) scheduled auto-saves if zombies are chasing or in close range, during melee swings/climbing/fire, or while driving a moving vehicle (`> 3 km/h`). Once threats clear, waits briefly for calm before starting the save countdown.
-- **Pause Menu `SAVE` Button:** Injects a native **SAVE** button directly below **RESUME** in the `ESC` pause menu (`MainScreen`), compatible with gamepads and other pause-menu mods.
-- **Singleplayer & Co-op Host / Admin Support:**
-  - **Solo:** Uses engine `save(true)` to flush world chunks and character state without exiting to the main menu.
-  - **Co-op Host / Server Admin:** Uses `/save` and broadcasts the 3-second countdown indicator to connected players. Hidden for non-admin clients.
-- **Customizable SD Card Indicator (`Options -> Mods -> SaveYourWorld`):**
-  - Displays `time_save` for **3 seconds** prior to auto-saving and `complite_save` for **1 second** once saving finishes.
-  - Toggle visibility on/off (`Show Save Indicator`).
-  - Choose icon size: **Small (`128x128`)**, **Medium (`256x256`)**, **Large (`512x512`)**, or **Custom (`16–512 px`)**.
-  - Choose between **Bottom Left**, **Bottom Right**, **Top Left**, **Top Right**, or **Custom** (with both X/Y sliders and live in-game mouse **Drag & Drop** placement).
+- **Real-Time Auto-Save (Pauses When You Pause)**
+  Automatically saves your world every **30 real-time minutes** by default (configurable from `1` to `240` minutes in **Sandbox Options**). If you pause the game or open the `ESC` menu, the timer pauses too.
+- **Smart Microfreeze Protection**
+  Saving in Zomboid causes a brief micro-stutter. If your timer hits zero while zombies are chasing you, right next to you, while you're swinging a weapon, climbing a fence/window, on fire, or driving faster than `3 km/h`, **SaveYourWorld** holds off — and even cancels an active 3-second countdown if danger suddenly appears — waiting until things calm down.
+- **Pause Menu `SAVE` Button**
+  Adds a clean **SAVE** button directly below **RESUME** in the `ESC` menu. Saves immediately, resets the autosave timer, and keeps the menu open so you can see the confirmation icon. Works with mouse and controller.
+- **Solo & Co-op / Server Support**
+  - **Singleplayer:** Flushes world and character progress directly to disk (`save(true)`) without leaving your session.
+  - **Co-op Host / Admin:** Uses `/save` and syncs the 3-second save warning icon to connected players. Hidden for regular non-admin players.
+- **Customizable SD Card HUD Indicator**
+  - Shows a **3-second** countdown icon (`time_save`) before an autosave and a **1-second** checkmark (`complite_save`) once saved.
+  - Configure everything live in **`Options -> Mods -> SaveYourWorld`**:
+    - Toggle the indicator **On / Off**
+    - Pick a size: **Small (`128x128`)**, **Medium (`256x256`)**, **Large (`512x512`)**, or **Custom (`16–512 px`)**
+    - Pick a corner (**Bottom Left**, **Bottom Right**, **Top Left**, **Top Right**) or **Custom** — with X/Y sliders and a live **Drag & Drop** mode right on your HUD.
+
+---
+
+## FAQ
+
+**Is this safe to add or remove mid-save?**
+Yes. **SaveYourWorld** does not add items, traits, or map changes — you can enable or disable it on an existing save at any time without breaking anything.
+
+**Does this let me reload after my character dies?**
+No. It flushes your *current* save slot to disk (just like quitting to the main menu and loading back in), protecting you from crashes, mod errors, and power outages — it does not create separate rollback backup folders.
+
+**Where do I change the settings?**
+- **Auto-save timer & combat protection:** `Sandbox Options -> SaveYourWorld`
+- **Icon visibility, size & screen position:** `Options -> Mods -> SaveYourWorld`
 
 ---
 
 ## Compatibility
 
-- **Project Zomboid Build 42 (`42.15+`, including `42.20.4` and `42.22.x`):** Fully compatible. Uses the Build 42 `common/` + `42/` directory layout, native `PZAPI.ModOptions`, UTF-8 `.json` translations, and zero `loadstring`/`loadstream` calls.
+- **Project Zomboid Build 42** (`42.15+`, tested/compatible with `42.20.4`, `42.22.x`, and `42.23`).
+- Does **not** use `loadstring` / `loadstream` and follows the Build 42 `common/` + `42/` mod layout and UTF-8 `.json` translations.
 
 ---
 
-## Installation (Manual)
+## Installation
 
-Copy or symlink the `SaveYourWorld` folder into your Project Zomboid mods directory:
-
-- **Linux:** `~/Zomboid/mods/SaveYourWorld`
-- **Windows:** `C:\Users\<Username>\Zomboid\mods\SaveYourWorld`
-
-Then enable **SaveYourWorld** in the **Mods** menu.
-
----
-
-## Project Structure
-
-```text
-SaveYourWorld/
-├── common/
-│   ├── mod.info
-│   ├── icon.png
-│   ├── poster.png
-│   └── media/ui/SaveYourWorld/
-│       ├── idle_save.png
-│       ├── time_save.png
-│       └── complite_save.png
-└── 42/
-    ├── mod.info
-    ├── icon.png
-    ├── poster.png
-    └── media/
-        ├── sandbox-options.txt
-        └── lua/
-            ├── client/
-            │   ├── SaveYourWorld_Client.lua
-            │   ├── SaveYourWorld_IndicatorUI.lua
-            │   ├── SaveYourWorld_MainScreen.lua
-            │   └── SaveYourWorld_ModOptions.lua
-            ├── server/
-            │   └── SaveYourWorld_Server.lua
-            └── shared/
-                ├── SaveYourWorld_Shared.lua
-                └── Translate/EN/
-                    ├── Sandbox.json
-                    └── UI.json
-```
+- **Steam Workshop:** [SaveYourWorld on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851015267)
+- **Manual:** Download or clone this repository into your Project Zomboid `mods/` folder:
+  - **Windows:** `C:\Users\<Username>\Zomboid\mods\SaveYourWorld`
+  - **Linux:** `~/Zomboid/mods/SaveYourWorld`
+  Then enable **SaveYourWorld** in the in-game **Mods** menu.
