@@ -11,6 +11,7 @@ SaveYourWorld.Runtime = {
     countdownElapsedMs = 0,
     lastTickRealMs = nil,
     lastManualSaveMs = 0,
+    lastSaveRealMs = nil,
 }
 
 -- Returns true if the local player is allowed to trigger a world save
@@ -41,7 +42,7 @@ function SaveYourWorld.canControlWorldSave()
 end
 
 -- Returns true if local client runs the primary auto-save timer (Solo or Co-op Host)
-local function isLocalAutoSaveAuthority()
+function SaveYourWorld.isLocalAutoSaveAuthority()
     if not isClient() then
         return true
     end
@@ -50,6 +51,8 @@ local function isLocalAutoSaveAuthority()
     end
     return false
 end
+
+local isLocalAutoSaveAuthority = SaveYourWorld.isLocalAutoSaveAuthority
 
 local function isSimulationPaused()
     if isGamePaused and isGamePaused() then
@@ -188,9 +191,154 @@ function SaveYourWorld.performSave(isManual)
         end
     end
 
+    local doneNow = getTimestampMs and getTimestampMs() or now
+    SaveYourWorld.Runtime.lastSaveRealMs = doneNow
+    SaveYourWorld.Runtime.lastTickRealMs = doneNow
+    if isManual then
+        SaveYourWorld.Runtime.lastManualSaveMs = doneNow
+    end
+
     SaveYourWorld.showCompleteIndicator(SaveYourWorld.COMPLETE_MS)
     print("[SaveYourWorld] World saved (" .. (isManual and "Manual" or "Auto-Save") .. ").")
     return true
+end
+
+local function formatRemainingDuration(totalSec)
+    if totalSec >= 3600 then
+        local h = math.floor(totalSec / 3600)
+        local m = math.floor((totalSec % 3600) / 60)
+        local s = totalSec % 60
+        return string.format("%dh %02dm %02ds", h, m, s)
+    elseif totalSec >= 60 then
+        local m = math.floor(totalSec / 60)
+        local s = totalSec % 60
+        return string.format("%dm %02ds", m, s)
+    else
+        return string.format("%ds", totalSec)
+    end
+end
+
+function SaveYourWorld.getPauseMenuTimerInfo()
+    if not SaveYourWorld.canControlWorldSave() then
+        return nil
+    end
+    if SaveYourWorld.shouldShowPauseTimer and not SaveYourWorld.shouldShowPauseTimer() then
+        return nil
+    end
+
+    local rt = SaveYourWorld.Runtime
+    local isRecent = false
+    local lastSaveText
+
+    if not rt.lastSaveRealMs or not getTimestampMs then
+        lastSaveText = getText("UI_SaveYourWorld_Timer_LastNever")
+    else
+        local now = getTimestampMs() or rt.lastSaveRealMs
+        local diffSec = math.max(0, math.floor((now - rt.lastSaveRealMs) / 1000))
+        if diffSec < 5 then
+            lastSaveText = getText("UI_SaveYourWorld_Timer_LastJustNow")
+            isRecent = true
+        elseif diffSec < 60 then
+            lastSaveText = getText("UI_SaveYourWorld_Timer_LastSec", tostring(diffSec))
+        elseif diffSec < 3600 then
+            lastSaveText = getText("UI_SaveYourWorld_Timer_LastMin", tostring(math.floor(diffSec / 60)))
+        else
+            local hrs = math.floor(diffSec / 3600)
+            local mins = math.floor((diffSec % 3600) / 60)
+            lastSaveText = getText("UI_SaveYourWorld_Timer_LastHourMin", tostring(hrs), tostring(mins))
+        end
+    end
+
+    local hk = SaveYourWorld.getQuickSaveKeyLabel and SaveYourWorld.getQuickSaveKeyLabel() or nil
+    local line1 = lastSaveText
+    if hk then
+        line1 = lastSaveText .. "  |  " .. getText("UI_SaveYourWorld_Timer_Hotkey", hk)
+    end
+
+    local line2 = nil
+    local accent = isRecent and "recent" or "normal"
+
+    if isLocalAutoSaveAuthority() then
+        if not SaveYourWorld.isAutoSaveEnabled() then
+            line2 = getText("UI_SaveYourWorld_Timer_AutoOff")
+            accent = isRecent and "recent" or "off"
+        elseif rt.state == "waiting_safe" then
+            line2 = getText("UI_SaveYourWorld_Timer_WaitingSafe")
+            accent = "waiting"
+        elseif rt.state == "countdown" then
+            local remSec = math.max(1, math.ceil((SaveYourWorld.COUNTDOWN_MS - rt.countdownElapsedMs) / 1000))
+            line2 = getText("UI_SaveYourWorld_Timer_SavingIn", tostring(remSec))
+            accent = "waiting"
+        else
+            local remMs = math.max(0, SaveYourWorld.getIntervalMs() - rt.elapsedMs)
+            local totalSec = math.max(0, math.ceil(remMs / 1000))
+            line2 = getText("UI_SaveYourWorld_Timer_NextIn", formatRemainingDuration(totalSec))
+        end
+    end
+
+    return {
+        line1 = line1,
+        line2 = line2,
+        accent = accent,
+        isRecent = isRecent,
+    }
+end
+
+local function isTypingInUI()
+    if getCore then
+        local core = getCore()
+        if core and core.isDoingTextEntry and core:isDoingTextEntry() then
+            return true
+        end
+    end
+    if ISChat and ISChat.instance and ISChat.focused then
+        return true
+    end
+    return false
+end
+
+local function onQuickSaveKeyPressed(key)
+    if type(key) ~= "number" or key <= 0 then
+        return
+    end
+    local targetKey = SaveYourWorld.getQuickSaveKey and SaveYourWorld.getQuickSaveKey() or 0
+    if targetKey <= 0 or key ~= targetKey then
+        return
+    end
+    if not SaveYourWorld.canControlWorldSave() then
+        return
+    end
+    if MainScreen and MainScreen.instance then
+        if not MainScreen.instance.inGame or MainScreen.instance:isVisible() then
+            return
+        end
+    end
+    if MainOptions and MainOptions.instance and MainOptions.instance:isVisible() then
+        return
+    end
+    if SaveYourWorld.dragOverlay and SaveYourWorld.dragOverlay:isVisible() then
+        return
+    end
+    if isTypingInUI() then
+        return
+    end
+
+    local player = getSpecificPlayer(0) or getPlayer()
+    if not player or (player.isDead and player:isDead()) then
+        return
+    end
+    if SaveYourWorld.isManualSaveOnCooldown() then
+        return
+    end
+
+    if SaveYourWorld.performSave(true) then
+        if getSoundManager then
+            local sm = getSoundManager()
+            if sm and sm.playUISound then
+                sm:playUISound("UIActivateMainMenuItem")
+            end
+        end
+    end
 end
 
 local function notifyCoopClientsPhase(phase)
@@ -316,6 +464,7 @@ local function onServerCommand(module, command, args)
 end
 
 local function onGameStartInit()
+    SaveYourWorld.Runtime.lastSaveRealMs = nil
     SaveYourWorld.resetAutoSaveCycle()
     SaveYourWorld.hideIndicator()
 end
@@ -323,3 +472,4 @@ end
 Events.OnGameStart.Add(onGameStartInit)
 Events.OnTick.Add(onTickAutoSave)
 Events.OnServerCommand.Add(onServerCommand)
+Events.OnKeyPressed.Add(onQuickSaveKeyPressed)

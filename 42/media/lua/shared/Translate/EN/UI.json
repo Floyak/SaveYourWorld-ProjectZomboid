@@ -1,7 +1,12 @@
 {
     "UI_SaveYourWorld_MenuSave": "SAVE",
     "UI_SaveYourWorld_OptionsTitle": "SaveYourWorld",
-    "UI_SaveYourWorld_OptionsDesc": "Configure visibility, size, and screen placement of the SD card save indicator. Auto-save timer and microfreeze protection are set in Sandbox Options.",
+    "UI_SaveYourWorld_OptionsDesc": "Configure your Quick Save hotkey, Pause Menu save timer, and the visibility, size, and screen placement of the SD card save indicator. Auto-save interval and microfreeze protection are set in Sandbox Options.",
+    "Quick Save Hotkey": "Quick Save Hotkey",
+    "UI_SaveYourWorld_QuickSaveKey": "Quick Save Hotkey",
+    "UI_SaveYourWorld_QuickSaveKey_tooltip": "Press this key in-game to save immediately without opening the ESC menu (default: F7). Click Clear to disable.",
+    "UI_SaveYourWorld_ShowPauseTimer": "Show Save Timer in Pause Menu",
+    "UI_SaveYourWorld_ShowPauseTimer_tooltip": "Displays time since your last save and remaining time until the next auto-save beside the SAVE button in the ESC pause menu.",
     "UI_SaveYourWorld_ShowIndicator": "Show Save Indicator",
     "UI_SaveYourWorld_ShowIndicator_tooltip": "Shows the SD card indicator for 3 seconds before an auto-save and for 1 second after saving completes.",
     "UI_SaveYourWorld_IndicatorSize": "Indicator Size",
@@ -25,5 +30,15 @@
     "UI_SaveYourWorld_CustomY_tooltip": "Vertical screen coordinate (0 = top edge, 100 = bottom edge) when Indicator Position is set to Custom.",
     "UI_SaveYourWorld_MoveBtn": "Drag Custom Position in Game",
     "UI_SaveYourWorld_MoveBtn_tooltip": "Available while in a game: closes menus and unlocks a draggable SD card preview. Left-drag to move, Right-click or Enter to save.",
-    "UI_SaveYourWorld_DragHint": "Drag SD Card with Left Mouse  |  Right-Click or Enter to Lock Position"
+    "UI_SaveYourWorld_DragHint": "Drag SD Card with Left Mouse  |  Right-Click or Enter to Lock Position",
+    "UI_SaveYourWorld_Timer_LastNever": "Last saved: Not yet",
+    "UI_SaveYourWorld_Timer_LastJustNow": "Last saved: Just now",
+    "UI_SaveYourWorld_Timer_LastSec": "Last saved: %1s ago",
+    "UI_SaveYourWorld_Timer_LastMin": "Last saved: %1m ago",
+    "UI_SaveYourWorld_Timer_LastHourMin": "Last saved: %1h %2m ago",
+    "UI_SaveYourWorld_Timer_Hotkey": "Quick Save: %1",
+    "UI_SaveYourWorld_Timer_NextIn": "Next auto-save: %1",
+    "UI_SaveYourWorld_Timer_WaitingSafe": "Next auto-save: Waiting for safe moment...",
+    "UI_SaveYourWorld_Timer_SavingIn": "Next auto-save: Saving in %1s...",
+    "UI_SaveYourWorld_Timer_AutoOff": "Auto-save: Off"
 }

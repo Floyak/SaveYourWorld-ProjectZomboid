@@ -31,6 +31,22 @@ local function initModOptions()
     opts:addDescription("UI_SaveYourWorld_OptionsDesc")
     opts:addSeparator()
 
+    opts:addKeyBind(
+        "QuickSaveKey",
+        "Quick Save Hotkey",
+        (Keyboard and Keyboard.KEY_F7) or 65,
+        "UI_SaveYourWorld_QuickSaveKey_tooltip"
+    )
+
+    opts:addTickBox(
+        "ShowPauseTimer",
+        "UI_SaveYourWorld_ShowPauseTimer",
+        true,
+        "UI_SaveYourWorld_ShowPauseTimer_tooltip"
+    )
+
+    opts:addSeparator()
+
     opts:addTickBox(
         "ShowIndicator",
         "UI_SaveYourWorld_ShowIndicator",
@@ -98,6 +114,49 @@ local function initModOptions()
 end
 
 initModOptions()
+
+function SaveYourWorld.getQuickSaveKey()
+    local defaultKey = (Keyboard and Keyboard.KEY_F7) or 65
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if opts then
+        local opt = opts:getOption("QuickSaveKey")
+        if opt and opt.getValue then
+            local val = tonumber(opt:getValue())
+            if val ~= nil then
+                return math.max(0, math.floor(val))
+            end
+        end
+    end
+    return defaultKey
+end
+
+function SaveYourWorld.getQuickSaveKeyLabel()
+    local key = SaveYourWorld.getQuickSaveKey()
+    if not key or key <= 0 then
+        return nil
+    end
+    if Keyboard and Keyboard.KEY_NONE and key == Keyboard.KEY_NONE then
+        return nil
+    end
+    if getKeyName then
+        local name = getKeyName(key)
+        if type(name) == "string" and name ~= "" and name:upper() ~= "NONE" then
+            return name
+        end
+    end
+    return nil
+end
+
+function SaveYourWorld.shouldShowPauseTimer()
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if opts then
+        local opt = opts:getOption("ShowPauseTimer")
+        if opt and opt.getValue then
+            return opt:getValue() == true
+        end
+    end
+    return true
+end
 
 function SaveYourWorld.shouldShowIndicator()
     local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))

@@ -138,11 +138,96 @@ function MainScreen:instantiate(...)
     end
 end
 
+local function drawPauseSaveTimer(self)
+    if not self or not self.inGame then
+        return
+    end
+    if not self.bottomPanel or not self.bottomPanel:isVisible() then
+        return
+    end
+    if not self.saveWorldOption or not self.saveWorldOption:isVisible() then
+        return
+    end
+    if self.infoModList and self.infoModList:isVisible() then
+        return
+    end
+    if self.mainOptions and self.mainOptions:isVisible() then
+        return
+    end
+    if not SaveYourWorld.getPauseMenuTimerInfo then
+        return
+    end
+
+    local info = SaveYourWorld.getPauseMenuTimerInfo()
+    if not info or not info.line1 then
+        return
+    end
+
+    local tm = getTextManager()
+    local font = UIFont.Small
+    local lineH = tm:getFontHeight(font)
+    local lineGap = 2
+    local padX = 10
+    local padY = 5
+
+    local w1 = tm:MeasureStringX(font, info.line1)
+    local w2 = info.line2 and tm:MeasureStringX(font, info.line2) or 0
+    local contentW = math.max(w1, w2)
+    local numLines = info.line2 and 2 or 1
+    local contentH = (numLines * lineH) + ((numLines - 1) * lineGap)
+
+    local boxW = contentW + (padX * 2) + 3
+    local boxH = contentH + (padY * 2)
+
+    local boxX = self.bottomPanel:getX() + self.bottomPanel:getWidth() + 18
+    if self.getWidth then
+        boxX = math.min(boxX, math.max(8, self:getWidth() - boxW - 12))
+    end
+
+    local saveCenterY = self.bottomPanel:getY() + self.saveWorldOption:getY() + (self.saveWorldOption:getHeight() / 2)
+    local boxY = math.floor(saveCenterY - (boxH / 2))
+
+    self:drawRect(boxX, boxY, boxW, boxH, 0.58, 0.05, 0.05, 0.05)
+    self:drawRectBorder(boxX, boxY, boxW, boxH, 0.16, 1.0, 1.0, 1.0)
+
+    local aa, ar, ag, ab = 0.85, 0.52, 0.82, 0.56
+    if info.accent == "recent" then
+        aa, ar, ag, ab = 0.95, 0.38, 0.92, 0.48
+    elseif info.accent == "waiting" then
+        aa, ar, ag, ab = 0.95, 0.96, 0.76, 0.25
+    elseif info.accent == "off" then
+        aa, ar, ag, ab = 0.75, 0.55, 0.55, 0.55
+    end
+    self:drawRect(boxX, boxY, 2, boxH, aa, ar, ag, ab)
+
+    local textX = boxX + padX + 3
+    local textY1 = boxY + padY
+
+    local l1r, l1g, l1b, l1a = 0.90, 0.90, 0.90, 0.92
+    if info.isRecent then
+        l1r, l1g, l1b, l1a = 0.62, 0.96, 0.68, 0.98
+    end
+    self:drawText(info.line1, textX, textY1, l1r, l1g, l1b, l1a, font)
+
+    if info.line2 then
+        local l2r, l2g, l2b, l2a = 0.74, 0.80, 0.75, 0.90
+        if info.accent == "waiting" then
+            l2r, l2g, l2b, l2a = 0.96, 0.80, 0.38, 0.95
+        elseif info.accent == "off" then
+            l2r, l2g, l2b, l2a = 0.65, 0.65, 0.65, 0.85
+        end
+        self:drawText(info.line2, textX, textY1 + lineH + lineGap, l2r, l2g, l2b, l2a, font)
+    end
+end
+
 function MainScreen:prerender(...)
     if self.inGame then
         layoutInGamePauseMenu(self)
     end
     orig_MainScreen_prerender(self, ...)
+    if self.inGame then
+        drawPauseSaveTimer(self)
+    end
 end
 
 function MainScreen:render(...)
