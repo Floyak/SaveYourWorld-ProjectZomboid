@@ -4,7 +4,7 @@
 
 Ever lost hours of base-building, looting, or driving because Project Zomboid crashed, froze, or the power went out? By default, Zomboid only flushes your active save safely when you quit to the main menu.
 
-**SaveYourWorld** fixes that. It periodically saves your world in the background on a real-time timer, gives you a configurable **Quick Save hotkey** (`F7` by default), adds a native **SAVE** button with a **live save timer** right inside the `ESC` pause menu, and warns you with a clean pixel-art SD card indicator — while making sure an autosave **never** stutters your game in the middle of a fight or a car crash.
+**SaveYourWorld** fixes that. It periodically saves your world in the background on a real-time timer, gives you a configurable **Quick Save hotkey** (`F7` by default), adds a native **SAVE (8 minutes ago)** button right inside the `ESC` pause menu, and warns you with a resolution-scaled pixel-art SD card indicator — while making sure an autosave **never** stutters your game in the middle of a fight or a car crash.
 
 ---
 
@@ -16,17 +16,16 @@ Ever lost hours of base-building, looting, or driving because Project Zomboid cr
   Saving in Zomboid causes a brief micro-stutter. If your timer hits zero while zombies are chasing you, right next to you, while you're swinging a weapon, climbing a fence/window, on fire, or driving faster than `3 km/h`, **SaveYourWorld** holds off — and even cancels an active 3-second countdown if danger suddenly appears — waiting until things calm down.
 - **Configurable Quick Save Hotkey (`F7`)**
   Save on the spot without opening any menus! Bound to **`F7`** by default (unused in vanilla Build 42 so it never conflicts with `F2–F6` time controls), and freely rebindable or disableable in **`Options -> Mods -> SaveYourWorld`**. Automatically ignored while typing in chat or UI search boxes.
-- **Pause Menu `SAVE` Button & Live Save Timer**
-  Adds a clean **SAVE** button directly below **RESUME** in the `ESC` menu (mouse & controller friendly), paired with a subtle status readout right beside it showing:
-  - How long ago your world was last saved (`Last saved: Just now` / `6m ago`) + your active Quick Save key
-  - Exact countdown until the next scheduled auto-save (`Next auto-save: 23m 45s`, `Waiting for safe moment...`, or `Auto-save: Off`). Can be toggled on/off in Mod Options.
+- **Pause Menu `SAVE (X minutes ago)` Button**
+  Adds a clean **SAVE** button directly below **RESUME** in the `ESC` menu (mouse & controller friendly) that dynamically shows how long ago your world was last saved — e.g. `SAVE (just now)` or `SAVE (8 minutes ago)` (can be toggled on/off in Mod Options).
 - **Solo & Co-op / Server Support**
   - **Singleplayer:** Flushes world and character progress directly to disk (`save(true)`) without leaving your session.
   - **Co-op Host / Admin:** Uses `/save` and syncs the 3-second save warning icon to connected players. Hidden for regular non-admin players.
-- **Customizable SD Card HUD Indicator**
+- **Resolution-Adaptive SD Card HUD Indicator**
   - Shows a **3-second** countdown icon (`time_save`) before an autosave and a **1-second** checkmark (`complite_save`) once saved.
+  - Automatically scales proportionally to your screen or window resolution (`1080p` reference, so it keeps the exact same screen proportion on `720p`, windowed mode, `1440p`, `4K`, or ultrawide).
   - Configure everything live in **`Options -> Mods -> SaveYourWorld`**:
-    - Toggle the indicator or Pause Menu timer **On / Off**
+    - Toggle the indicator or `SAVE (...)` timestamp **On / Off**
     - Pick a size: **Small (`128x128`)**, **Medium (`256x256`)**, **Large (`512x512`)**, or **Custom (`16–512 px`)**
     - Pick a corner (**Bottom Left**, **Bottom Right**, **Top Left**, **Top Right**) or **Custom** — with X/Y sliders and a live **Drag & Drop** mode right on your HUD.
 
@@ -42,7 +41,7 @@ No. It flushes your *current* save slot to disk (just like quitting to the main 
 
 **Where do I change the settings?**
 - **Auto-save timer & combat protection:** `Sandbox Options -> SaveYourWorld`
-- **Quick Save hotkey, Pause Menu timer, icon visibility, size & screen position:** `Options -> Mods -> SaveYourWorld`
+- **Quick Save hotkey, `SAVE (...)` label timer, icon visibility, size & screen position:** `Options -> Mods -> SaveYourWorld`
 
 ---
 

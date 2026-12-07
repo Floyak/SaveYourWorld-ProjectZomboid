@@ -31,30 +31,43 @@ local function getSprites()
     return textures
 end
 
+-- Scales base 1920x1080 pixel dimensions proportionally to current screen/window size
+function SaveYourWorld.getResolutionScale()
+    local sw = getCore():getScreenWidth()
+    local sh = getCore():getScreenHeight()
+    if not sw or not sh or sw <= 0 or sh <= 0 then
+        return 1.0
+    end
+    return math.min(sw / 1920.0, sh / 1080.0)
+end
+
 function SaveYourWorld.getIndicatorSize()
     local mode = SaveYourWorld.getIndicatorSizeMode()
-    local size = 128
+    local baseSize = 128
     if mode == SaveYourWorld.SIZE_SMALL then
-        size = 128
+        baseSize = 128
     elseif mode == SaveYourWorld.SIZE_MEDIUM then
-        size = 256
+        baseSize = 256
     elseif mode == SaveYourWorld.SIZE_LARGE then
-        size = 512
+        baseSize = 512
     else
-        size = SaveYourWorld.getCustomIndicatorSize()
+        baseSize = SaveYourWorld.getCustomIndicatorSize()
     end
 
     local sw = getCore():getScreenWidth()
     local sh = getCore():getScreenHeight()
+    local scale = SaveYourWorld.getResolutionScale()
+    local scaledSize = math.floor((baseSize * scale) + 0.5)
     local maxAllowed = math.max(16, math.min(sw, sh))
-    return math.max(16, math.min(maxAllowed, math.floor(size)))
+    return math.max(16, math.min(maxAllowed, scaledSize))
 end
 
 function SaveYourWorld.getIndicatorScreenRect()
     local sw = getCore():getScreenWidth()
     local sh = getCore():getScreenHeight()
     local size = SaveYourWorld.getIndicatorSize()
-    local margin = 24
+    local scale = SaveYourWorld.getResolutionScale()
+    local margin = math.max(10, math.floor((24 * scale) + 0.5))
     local posMode = SaveYourWorld.getIndicatorPositionMode()
 
     local x, y
@@ -66,7 +79,7 @@ function SaveYourWorld.getIndicatorScreenRect()
         y = sh - size - margin
     elseif posMode == SaveYourWorld.POS_TOP_LEFT then
         -- Offset slightly past the vanilla left-hand equipment/menu bar
-        x = 76
+        x = math.max(68, math.floor((76 * scale) + 0.5))
         y = margin
     elseif posMode == SaveYourWorld.POS_TOP_RIGHT then
         x = sw - size - margin
@@ -224,7 +237,7 @@ end
 
 local function onResolutionChangeHud(oldw, oldh, neww, newh)
     if SaveYourWorld.dragOverlay then
-        SaveYourWorld.dragOverlay:onResolutionChange(neww, newh)
+        SaveYourWorld.dragOverlay:onResolutionChange(oldw, oldh, neww, newh)
     end
 end
 
@@ -261,12 +274,17 @@ function SaveYourWorld_DragOverlay:new()
     return o
 end
 
-function SaveYourWorld_DragOverlay:onResolutionChange(neww, newh)
+function SaveYourWorld_DragOverlay:onResolutionChange(oldw, oldh, neww, newh)
+    local prevW = math.max(1, (oldw or self:getWidth()) - self.iconSize)
+    local prevH = math.max(1, (oldh or self:getHeight()) - self.iconSize)
+    local ratioX = math.max(0.0, math.min(1.0, self.iconX / prevW))
+    local ratioY = math.max(0.0, math.min(1.0, self.iconY / prevH))
+
     self:setWidth(neww)
     self:setHeight(newh)
     self.iconSize = SaveYourWorld.getIndicatorSize()
-    self.iconX = math.max(0, math.min(neww - self.iconSize, self.iconX))
-    self.iconY = math.max(0, math.min(newh - self.iconSize, self.iconY))
+    self.iconX = math.floor(math.max(0, neww - self.iconSize) * ratioX + 0.5)
+    self.iconY = math.floor(math.max(0, newh - self.iconSize) * ratioY + 0.5)
 end
 
 function SaveYourWorld_DragOverlay:isOverIcon(x, y)

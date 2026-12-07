@@ -203,85 +203,41 @@ function SaveYourWorld.performSave(isManual)
     return true
 end
 
-local function formatRemainingDuration(totalSec)
-    if totalSec >= 3600 then
-        local h = math.floor(totalSec / 3600)
-        local m = math.floor((totalSec % 3600) / 60)
-        local s = totalSec % 60
-        return string.format("%dh %02dm %02ds", h, m, s)
-    elseif totalSec >= 60 then
-        local m = math.floor(totalSec / 60)
-        local s = totalSec % 60
-        return string.format("%dm %02ds", m, s)
-    else
-        return string.format("%ds", totalSec)
-    end
-end
-
-function SaveYourWorld.getPauseMenuTimerInfo()
-    if not SaveYourWorld.canControlWorldSave() then
-        return nil
-    end
+function SaveYourWorld.getPauseMenuSaveLabel()
+    local base = getText("UI_SaveYourWorld_MenuSave")
     if SaveYourWorld.shouldShowPauseTimer and not SaveYourWorld.shouldShowPauseTimer() then
-        return nil
+        return base
     end
 
     local rt = SaveYourWorld.Runtime
-    local isRecent = false
-    local lastSaveText
-
     if not rt.lastSaveRealMs or not getTimestampMs then
-        lastSaveText = getText("UI_SaveYourWorld_Timer_LastNever")
+        return base
+    end
+
+    local now = getTimestampMs() or rt.lastSaveRealMs
+    local diffSec = math.max(0, math.floor((now - rt.lastSaveRealMs) / 1000))
+
+    if diffSec < 5 then
+        return getText("UI_SaveYourWorld_MenuSave_JustNow")
+    elseif diffSec < 60 then
+        return getText("UI_SaveYourWorld_MenuSave_SecondsAgo", tostring(diffSec))
+    elseif diffSec < 3600 then
+        local mins = math.floor(diffSec / 60)
+        if mins == 1 then
+            return getText("UI_SaveYourWorld_MenuSave_OneMinAgo")
+        end
+        return getText("UI_SaveYourWorld_MenuSave_MinsAgo", tostring(mins))
     else
-        local now = getTimestampMs() or rt.lastSaveRealMs
-        local diffSec = math.max(0, math.floor((now - rt.lastSaveRealMs) / 1000))
-        if diffSec < 5 then
-            lastSaveText = getText("UI_SaveYourWorld_Timer_LastJustNow")
-            isRecent = true
-        elseif diffSec < 60 then
-            lastSaveText = getText("UI_SaveYourWorld_Timer_LastSec", tostring(diffSec))
-        elseif diffSec < 3600 then
-            lastSaveText = getText("UI_SaveYourWorld_Timer_LastMin", tostring(math.floor(diffSec / 60)))
-        else
-            local hrs = math.floor(diffSec / 3600)
-            local mins = math.floor((diffSec % 3600) / 60)
-            lastSaveText = getText("UI_SaveYourWorld_Timer_LastHourMin", tostring(hrs), tostring(mins))
+        local hrs = math.floor(diffSec / 3600)
+        local mins = math.floor((diffSec % 3600) / 60)
+        if mins == 0 then
+            if hrs == 1 then
+                return getText("UI_SaveYourWorld_MenuSave_OneHourAgo")
+            end
+            return getText("UI_SaveYourWorld_MenuSave_HoursAgo", tostring(hrs))
         end
+        return getText("UI_SaveYourWorld_MenuSave_HourMinAgo", tostring(hrs), tostring(mins))
     end
-
-    local hk = SaveYourWorld.getQuickSaveKeyLabel and SaveYourWorld.getQuickSaveKeyLabel() or nil
-    local line1 = lastSaveText
-    if hk then
-        line1 = lastSaveText .. "  |  " .. getText("UI_SaveYourWorld_Timer_Hotkey", hk)
-    end
-
-    local line2 = nil
-    local accent = isRecent and "recent" or "normal"
-
-    if isLocalAutoSaveAuthority() then
-        if not SaveYourWorld.isAutoSaveEnabled() then
-            line2 = getText("UI_SaveYourWorld_Timer_AutoOff")
-            accent = isRecent and "recent" or "off"
-        elseif rt.state == "waiting_safe" then
-            line2 = getText("UI_SaveYourWorld_Timer_WaitingSafe")
-            accent = "waiting"
-        elseif rt.state == "countdown" then
-            local remSec = math.max(1, math.ceil((SaveYourWorld.COUNTDOWN_MS - rt.countdownElapsedMs) / 1000))
-            line2 = getText("UI_SaveYourWorld_Timer_SavingIn", tostring(remSec))
-            accent = "waiting"
-        else
-            local remMs = math.max(0, SaveYourWorld.getIntervalMs() - rt.elapsedMs)
-            local totalSec = math.max(0, math.ceil(remMs / 1000))
-            line2 = getText("UI_SaveYourWorld_Timer_NextIn", formatRemainingDuration(totalSec))
-        end
-    end
-
-    return {
-        line1 = line1,
-        line2 = line2,
-        accent = accent,
-        isRecent = isRecent,
-    }
 end
 
 local function isTypingInUI()
