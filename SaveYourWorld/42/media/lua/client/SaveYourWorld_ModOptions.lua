@@ -22,7 +22,7 @@ function SaveYourWorld.onClickDragPositionBtn()
     end
 end
 
-function SaveYourWorld.onClickOpenSoundFolder()
+local function openModCommonSubfolder(relSubPath)
     if not showFolderInDesktop or not getModInfoByID then return end
     local modInfo = getModInfoByID(SaveYourWorld.MOD_ID)
     if not modInfo then return end
@@ -39,8 +39,16 @@ function SaveYourWorld.onClickOpenSoundFolder()
     end
     if not baseDir or baseDir == "" then return end
 
-    local soundDir = baseDir .. sep .. "media" .. sep .. "sound" .. sep .. "SaveYourWorld"
-    pcall(showFolderInDesktop, soundDir)
+    local fullPath = baseDir .. sep .. relSubPath:gsub("/", sep)
+    pcall(showFolderInDesktop, fullPath)
+end
+
+function SaveYourWorld.onClickOpenSoundFolder()
+    openModCommonSubfolder("media/sound/SaveYourWorld")
+end
+
+function SaveYourWorld.onClickOpenIconFolder()
+    openModCommonSubfolder("media/ui/SaveYourWorld/custom")
 end
 
 local function getLiveOptionValue(optId)
@@ -67,6 +75,9 @@ end
 
 function SaveYourWorld.onClickTestPreview()
     local liveSound = tonumber(getLiveOptionValue("SaveSound")) or SaveYourWorld.getSaveSoundMode()
+    if SaveYourWorld.reloadCustomIcons then
+        SaveYourWorld.reloadCustomIcons()
+    end
     if SaveYourWorld.playSaveSound then
         SaveYourWorld.playSaveSound(liveSound)
     end
@@ -141,6 +152,21 @@ local function initModOptions()
         "UI_SaveYourWorld_ShowIndicator",
         true,
         "UI_SaveYourWorld_ShowIndicator_tooltip"
+    )
+
+    local iconCombo = opts:addComboBox(
+        "IndicatorIcon",
+        "UI_SaveYourWorld_IndicatorIcon",
+        "UI_SaveYourWorld_IndicatorIcon_tooltip"
+    )
+    iconCombo:addItem("UI_SaveYourWorld_Icon_Default", true)
+    iconCombo:addItem("UI_SaveYourWorld_Icon_Custom", false)
+
+    opts:addButton(
+        "OpenIconFolderBtn",
+        "UI_SaveYourWorld_OpenIconFolderBtn",
+        "UI_SaveYourWorld_OpenIconFolderBtn_tooltip",
+        SaveYourWorld.onClickOpenIconFolder
     )
 
     opts:addSlider(
@@ -371,6 +397,14 @@ function SaveYourWorld.shouldShowIndicator()
         return live == true
     end
     return true
+end
+
+function SaveYourWorld.getIndicatorIconMode()
+    local val = tonumber(getLiveOptionValue("IndicatorIcon")) or SaveYourWorld.ICON_DEFAULT
+    if val >= 1 and val <= 2 then
+        return val
+    end
+    return SaveYourWorld.ICON_DEFAULT
 end
 
 function SaveYourWorld.getIndicatorOpacity()

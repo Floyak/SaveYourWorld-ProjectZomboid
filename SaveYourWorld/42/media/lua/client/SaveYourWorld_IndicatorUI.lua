@@ -20,6 +20,52 @@ local textures = {
     countdownFrames = nil,
 }
 
+local customTextures = {
+    loaded = false,
+    idle = nil,
+    countdown = nil,
+    complete = nil,
+    countdownFrames = nil,
+}
+
+local function safeTryTexture(path)
+    if tryGetTexture then
+        return tryGetTexture(path)
+    end
+    if getTexture then
+        return getTexture(path)
+    end
+    return nil
+end
+
+function SaveYourWorld.reloadCustomIcons()
+    customTextures.loaded = false
+    customTextures.idle = nil
+    customTextures.countdown = nil
+    customTextures.complete = nil
+    customTextures.countdownFrames = nil
+end
+
+local function getCustomSprites()
+    if not customTextures.loaded then
+        customTextures.loaded = true
+        customTextures.idle = safeTryTexture("media/ui/SaveYourWorld/custom/custom_idle.png")
+        customTextures.countdown = safeTryTexture("media/ui/SaveYourWorld/custom/custom_countdown.png")
+        customTextures.complete = safeTryTexture("media/ui/SaveYourWorld/custom/custom_complete.png")
+
+        local frames = {}
+        for i = 1, 60 do
+            local tex = safeTryTexture(string.format("media/ui/SaveYourWorld/custom/custom_countdown_%02d.png", i))
+            if not tex then
+                break
+            end
+            table.insert(frames, tex)
+        end
+        customTextures.countdownFrames = frames
+    end
+    return customTextures
+end
+
 local function getSprites()
     if not textures.idle then
         textures.idle = getTexture("media/ui/SaveYourWorld/idle_save.png")
@@ -194,19 +240,31 @@ function SaveYourWorld.drawIndicatorOnElement(uiElem)
     if SaveYourWorld.dragOverlay and SaveYourWorld.dragOverlay:isVisible() then return end
 
     local spr = getSprites()
+    local useCustom = SaveYourWorld.getIndicatorIconMode and (SaveYourWorld.getIndicatorIconMode() == SaveYourWorld.ICON_CUSTOM)
+    local cspr = useCustom and getCustomSprites() or nil
     local tex = nil
     local alpha = 1.0
 
     if st.mode == "countdown" then
-        local frames = spr.countdownFrames
-        if frames and #frames > 0 then
-            local frameIdx = (math.floor(st.elapsedPulseMs / 100.0) % #frames) + 1
-            tex = frames[frameIdx]
+        if cspr and cspr.countdownFrames and #cspr.countdownFrames > 0 then
+            local frameDuration = (SaveYourWorld.COUNTDOWN_MS or 3000) / #cspr.countdownFrames
+            local frameIdx = (math.floor(st.elapsedPulseMs / frameDuration) % #cspr.countdownFrames) + 1
+            tex = cspr.countdownFrames[frameIdx]
+        elseif cspr and cspr.countdown then
+            tex = cspr.countdown
+            local wave = math.sin((st.elapsedPulseMs / 1000.0) * math.pi * 2.5)
+            alpha = 0.86 + 0.14 * wave
         else
-            tex = spr.time
+            local frames = spr.countdownFrames
+            if frames and #frames > 0 then
+                local frameIdx = (math.floor(st.elapsedPulseMs / 100.0) % #frames) + 1
+                tex = frames[frameIdx]
+            else
+                tex = spr.time
+            end
         end
     elseif st.mode == "complete" then
-        tex = spr.complete
+        tex = (cspr and cspr.complete) or spr.complete
         if st.remainingMs < 200 then
             alpha = math.max(0.0, st.remainingMs / 200.0)
         end
@@ -414,8 +472,11 @@ function SaveYourWorld_DragOverlay:render()
     self:drawRectBorder(self.iconX - 4, self.iconY - 4, self.iconSize + 8, self.iconSize + 8, 0.95, 0.35, 1.0, 0.35)
 
     local spr = getSprites()
-    if spr.idle then
-        self:drawTextureScaled(spr.idle, self.iconX, self.iconY, self.iconSize, self.iconSize, 1.0, 1.0, 1.0, 1.0)
+    local useCustom = SaveYourWorld.getIndicatorIconMode and (SaveYourWorld.getIndicatorIconMode() == SaveYourWorld.ICON_CUSTOM)
+    local cspr = useCustom and getCustomSprites() or nil
+    local idleTex = (cspr and cspr.idle) or spr.idle
+    if idleTex then
+        self:drawTextureScaled(idleTex, self.iconX, self.iconY, self.iconSize, self.iconSize, 1.0, 1.0, 1.0, 1.0)
     end
 end
 

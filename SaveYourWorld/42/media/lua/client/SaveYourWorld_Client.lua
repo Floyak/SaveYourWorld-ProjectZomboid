@@ -216,7 +216,7 @@ function SaveYourWorld.writeBackupTrigger(isManual)
             writer:write("mode=" .. gameMode .. "\n")
             writer:write("save_dir=" .. saveDir .. "\n")
             writer:write("reason=" .. (isManual and "manual" or "auto") .. "\n")
-            writer:write("version=1.3.2\n")
+            writer:write("version=1.4.0\n")
             writer:close()
         end
     end)

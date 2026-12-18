@@ -21,6 +21,10 @@ SaveYourWorld.SIZE_MEDIUM = 2  -- 256x256
 SaveYourWorld.SIZE_LARGE = 3   -- 512x512
 SaveYourWorld.SIZE_CUSTOM = 4  -- Custom pixel size
 
+-- Indicator icon modes (matches ComboBox indices in ModOptions)
+SaveYourWorld.ICON_DEFAULT = 1
+SaveYourWorld.ICON_CUSTOM = 2
+
 -- Save sound modes (matches ComboBox indices in ModOptions)
 SaveYourWorld.SOUND_OFF = 1
 SaveYourWorld.SOUND_DEFAULT = 2
