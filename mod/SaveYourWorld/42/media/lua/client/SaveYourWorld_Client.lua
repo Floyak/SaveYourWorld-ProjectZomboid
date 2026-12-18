@@ -164,7 +164,10 @@ function SaveYourWorld.writeBackupTrigger(isManual)
     if SaveYourWorld.shouldWriteBackupTrigger and not SaveYourWorld.shouldWriteBackupTrigger() then
         return false
     end
-    if not getFileWriter or not getWorld then
+    if not getWorld then
+        return false
+    end
+    if not getModStorage and not getFileWriter then
         return false
     end
 
@@ -191,14 +194,23 @@ function SaveYourWorld.writeBackupTrigger(isManual)
         end
 
         local stamp = getTimestampMs and getTimestampMs() or 0
-        local writer = getFileWriter("SaveYourWorld_backup_trigger.txt", true, false)
+        local writer = nil
+        if getModStorage then
+            local storage = getModStorage()
+            if storage and storage.writer then
+                writer = storage:writer("SaveYourWorld_backup_trigger.txt")
+            end
+        end
+        if not writer and getFileWriter then
+            writer = getFileWriter("SaveYourWorld_backup_trigger.txt", true, false)
+        end
         if writer then
             writer:write("timestamp=" .. tostring(stamp) .. "\n")
             writer:write("world=" .. worldName .. "\n")
             writer:write("mode=" .. gameMode .. "\n")
             writer:write("save_dir=" .. saveDir .. "\n")
             writer:write("reason=" .. (isManual and "manual" or "auto") .. "\n")
-            writer:write("version=1.3.0\n")
+            writer:write("version=1.3.1\n")
             writer:close()
         end
     end)
