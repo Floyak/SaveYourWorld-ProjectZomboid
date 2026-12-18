@@ -8,8 +8,7 @@ SaveYourWorld saves your world automatically on a real-time timer, adds a manual
 
 ```text
 SaveYourWorld-ProjectZomboid/
-├── mod/
-│   └── SaveYourWorld/        # The Project Zomboid Build 42 mod
+├── SaveYourWorld/            # The Project Zomboid Build 42 mod
 └── backup-companion/         # Optional Python 3 tool for automatic .zip backups
 ```
 
@@ -25,7 +24,7 @@ SaveYourWorld-ProjectZomboid/
 
 ## Installation
 - **Steam Workshop (easiest):** https://steamcommunity.com/sharedfiles/filedetails/?id=3851015267
-- **Manual:** Copy `mod/SaveYourWorld` into your `Zomboid/mods/` folder and enable **SaveYourWorld** in-game.
+- **Manual:** Copy `SaveYourWorld/` into your `Zomboid/mods/` folder and enable **SaveYourWorld** in-game.
 - **Automatic `.zip` backups (optional):** See [`backup-companion/README.md`](backup-companion/README.md).
 
 ## Notes
