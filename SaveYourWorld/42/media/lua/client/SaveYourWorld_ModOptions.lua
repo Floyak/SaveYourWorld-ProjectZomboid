@@ -91,6 +91,16 @@ local function initModOptions()
         "UI_SaveYourWorld_QuickSaveKey_tooltip"
     )
 
+    local modCombo = opts:addComboBox(
+        "QuickSaveModifier",
+        "UI_SaveYourWorld_QuickSaveModifier",
+        "UI_SaveYourWorld_QuickSaveModifier_tooltip"
+    )
+    modCombo:addItem("UI_SaveYourWorld_Mod_None", true)
+    modCombo:addItem("UI_SaveYourWorld_Mod_Ctrl", false)
+    modCombo:addItem("UI_SaveYourWorld_Mod_Shift", false)
+    modCombo:addItem("UI_SaveYourWorld_Mod_Alt", false)
+
     opts:addTickBox(
         "ShowPauseTimer",
         "UI_SaveYourWorld_ShowPauseTimer",
@@ -226,6 +236,44 @@ function SaveYourWorld.getQuickSaveKey()
     return defaultKey
 end
 
+function SaveYourWorld.getQuickSaveModifier()
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if opts then
+        local opt = opts:getOption("QuickSaveModifier")
+        if opt and opt.getValue then
+            local val = tonumber(opt:getValue()) or SaveYourWorld.MOD_NONE
+            if val >= 1 and val <= 4 then
+                return val
+            end
+        end
+    end
+    return SaveYourWorld.MOD_NONE
+end
+
+function SaveYourWorld.isQuickSaveModifierHeld()
+    local mod = SaveYourWorld.getQuickSaveModifier()
+    if mod == SaveYourWorld.MOD_NONE then
+        return true
+    end
+    if not Keyboard or not Keyboard.isKeyDown then
+        return false
+    end
+    if mod == SaveYourWorld.MOD_CTRL then
+        return (Keyboard.KEY_LCONTROL and Keyboard.isKeyDown(Keyboard.KEY_LCONTROL))
+            or (Keyboard.KEY_RCONTROL and Keyboard.isKeyDown(Keyboard.KEY_RCONTROL))
+            or false
+    elseif mod == SaveYourWorld.MOD_SHIFT then
+        return (Keyboard.KEY_LSHIFT and Keyboard.isKeyDown(Keyboard.KEY_LSHIFT))
+            or (Keyboard.KEY_RSHIFT and Keyboard.isKeyDown(Keyboard.KEY_RSHIFT))
+            or false
+    elseif mod == SaveYourWorld.MOD_ALT then
+        return (Keyboard.KEY_LMENU and Keyboard.isKeyDown(Keyboard.KEY_LMENU))
+            or (Keyboard.KEY_RMENU and Keyboard.isKeyDown(Keyboard.KEY_RMENU))
+            or false
+    end
+    return true
+end
+
 function SaveYourWorld.getQuickSaveKeyLabel()
     local key = SaveYourWorld.getQuickSaveKey()
     if not key or key <= 0 then
@@ -237,6 +285,14 @@ function SaveYourWorld.getQuickSaveKeyLabel()
     if getKeyName then
         local name = getKeyName(key)
         if type(name) == "string" and name ~= "" and name:upper() ~= "NONE" then
+            local mod = SaveYourWorld.getQuickSaveModifier()
+            if mod == SaveYourWorld.MOD_CTRL then
+                return "Ctrl+" .. name
+            elseif mod == SaveYourWorld.MOD_SHIFT then
+                return "Shift+" .. name
+            elseif mod == SaveYourWorld.MOD_ALT then
+                return "Alt+" .. name
+            end
             return name
         end
     end

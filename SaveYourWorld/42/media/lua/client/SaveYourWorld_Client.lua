@@ -9,10 +9,15 @@ SaveYourWorld.Runtime = {
     calmMs = SaveYourWorld.SAFE_CALM_MS,
     state = "idle",          -- "idle" | "waiting_safe" | "countdown"
     countdownElapsedMs = 0,
+    waitingSafeElapsedMs = 0,
     lastTickRealMs = nil,
     lastManualSaveMs = 0,
     lastSaveRealMs = nil,
 }
+
+SaveYourWorld.coopOtherPlayerBusy = false
+local lastRemoteBusyReport = nil
+local lastRemoteBusyCheckMs = 0
 
 -- Returns true if the local player is allowed to trigger a world save
 -- (Solo player, Co-op Host, or Server Admin)
@@ -152,6 +157,7 @@ function SaveYourWorld.resetAutoSaveCycle()
     local rt = SaveYourWorld.Runtime
     rt.elapsedMs = 0
     rt.countdownElapsedMs = 0
+    rt.waitingSafeElapsedMs = 0
     rt.state = "idle"
     rt.lastTickRealMs = getTimestampMs and getTimestampMs() or nil
 end
@@ -210,7 +216,7 @@ function SaveYourWorld.writeBackupTrigger(isManual)
             writer:write("mode=" .. gameMode .. "\n")
             writer:write("save_dir=" .. saveDir .. "\n")
             writer:write("reason=" .. (isManual and "manual" or "auto") .. "\n")
-            writer:write("version=1.3.1\n")
+            writer:write("version=1.3.2\n")
             writer:close()
         end
     end)
@@ -370,6 +376,9 @@ local function onQuickSaveKeyPressed(key)
     if targetKey <= 0 or key ~= targetKey then
         return
     end
+    if SaveYourWorld.isQuickSaveModifierHeld and not SaveYourWorld.isQuickSaveModifierHeld() then
+        return
+    end
     if not SaveYourWorld.canControlWorldSave() then
         return
     end
@@ -408,13 +417,36 @@ local function notifyCoopClientsPhase(phase)
     end
 end
 
+local function reportCoopClientSafety(now)
+    if not isClient() or isLocalAutoSaveAuthority() or not sendClientCommand then
+        return
+    end
+    if now and (now - lastRemoteBusyCheckMs) < 500 then
+        return
+    end
+    lastRemoteBusyCheckMs = now or (lastRemoteBusyCheckMs + 500)
+
+    local player = getSpecificPlayer(0) or getPlayer()
+    if not player then return end
+    local busy = false
+    if SaveYourWorld.isSafeModeEnabled() then
+        busy = not SaveYourWorld.isPlayerSafeToSave(player)
+    end
+    if busy ~= lastRemoteBusyReport then
+        lastRemoteBusyReport = busy
+        sendClientCommand(player, SaveYourWorld.MOD_ID, "SafetyStatus", { busy = busy })
+    end
+end
+
 local function onTickAutoSave()
+    local now = getTimestampMs and getTimestampMs() or nil
+
     if not isLocalAutoSaveAuthority() then
+        reportCoopClientSafety(now)
         return
     end
 
     local rt = SaveYourWorld.Runtime
-    local now = getTimestampMs and getTimestampMs() or nil
 
     if not SaveYourWorld.isAutoSaveEnabled() then
         if rt.state == "countdown" then
@@ -424,6 +456,7 @@ local function onTickAutoSave()
         rt.state = "idle"
         rt.elapsedMs = 0
         rt.countdownElapsedMs = 0
+        rt.waitingSafeElapsedMs = 0
         rt.lastTickRealMs = now
         return
     end
@@ -440,6 +473,7 @@ local function onTickAutoSave()
             notifyCoopClientsPhase("cancel")
         end
         rt.state = "idle"
+        rt.waitingSafeElapsedMs = 0
         rt.lastTickRealMs = now
         return
     end
@@ -456,7 +490,15 @@ local function onTickAutoSave()
 
     local safeNow = true
     if SaveYourWorld.isSafeModeEnabled() then
-        safeNow = SaveYourWorld.isPlayerSafeToSave(player)
+        local localSafe = SaveYourWorld.isPlayerSafeToSave(player)
+        local remoteSafe = true
+        if isClient() and SaveYourWorld.coopOtherPlayerBusy then
+            local cap = SaveYourWorld.COOP_REMOTE_WAIT_CAP_MS or 60000
+            if rt.waitingSafeElapsedMs < cap then
+                remoteSafe = false
+            end
+        end
+        safeNow = localSafe and remoteSafe
         if safeNow then
             rt.calmMs = math.min(SaveYourWorld.SAFE_CALM_MS, rt.calmMs + dt)
         else
@@ -467,6 +509,7 @@ local function onTickAutoSave()
     end
 
     if rt.state == "idle" then
+        rt.waitingSafeElapsedMs = 0
         rt.elapsedMs = rt.elapsedMs + dt
         if rt.elapsedMs >= SaveYourWorld.getIntervalMs() then
             if safeNow and rt.calmMs >= SaveYourWorld.SAFE_CALM_MS then
@@ -476,9 +519,11 @@ local function onTickAutoSave()
                 notifyCoopClientsPhase("countdown")
             else
                 rt.state = "waiting_safe"
+                rt.waitingSafeElapsedMs = 0
             end
         end
     elseif rt.state == "waiting_safe" then
+        rt.waitingSafeElapsedMs = rt.waitingSafeElapsedMs + dt
         if safeNow and rt.calmMs >= SaveYourWorld.SAFE_CALM_MS then
             rt.state = "countdown"
             rt.countdownElapsedMs = 0
@@ -503,11 +548,17 @@ local function onTickAutoSave()
 end
 
 local function onServerCommand(module, command, args)
-    if module ~= SaveYourWorld.MOD_ID then return end
+    if module ~= SaveYourWorld.MOD_ID or not args then return end
+
+    if command == "CoopSafetySummary" then
+        SaveYourWorld.coopOtherPlayerBusy = (args.anyBusy == true)
+        return
+    end
+
     -- Local authority already drives its own indicator directly
     if isLocalAutoSaveAuthority() then return end
 
-    if command == "IndicatorPhase" and args then
+    if command == "IndicatorPhase" then
         if args.phase == "countdown" then
             SaveYourWorld.remoteCountdownActive = true
             SaveYourWorld.startCountdownIndicator(SaveYourWorld.COUNTDOWN_MS)
@@ -523,6 +574,9 @@ end
 
 local function onGameStartInit()
     SaveYourWorld.Runtime.lastSaveRealMs = nil
+    SaveYourWorld.coopOtherPlayerBusy = false
+    lastRemoteBusyReport = nil
+    lastRemoteBusyCheckMs = 0
     SaveYourWorld.resetAutoSaveCycle()
     SaveYourWorld.hideIndicator()
 end

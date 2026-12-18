@@ -27,6 +27,15 @@ SaveYourWorld.SOUND_DEFAULT = 2
 SaveYourWorld.SOUND_UI_CLICK = 3
 SaveYourWorld.SOUND_CUSTOM = 4
 
+-- Quick Save modifier modes (matches ComboBox indices in ModOptions)
+SaveYourWorld.MOD_NONE = 1
+SaveYourWorld.MOD_CTRL = 2
+SaveYourWorld.MOD_SHIFT = 3
+SaveYourWorld.MOD_ALT = 4
+
+-- Maximum time (ms) Co-op host waits for remote players in combat before proceeding with auto-save
+SaveYourWorld.COOP_REMOTE_WAIT_CAP_MS = 60000
+
 -- Animated countdown sprite frames (30 frames x 100ms = 3000ms)
 SaveYourWorld.COUNTDOWN_FRAME_COUNT = 30
 
