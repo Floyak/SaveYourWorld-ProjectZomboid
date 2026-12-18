@@ -10,12 +10,14 @@ SaveYourWorld.IndicatorState = {
     remainingMs = 0,
     totalMs = 0,
     elapsedPulseMs = 0,
+    previewMode = false,
 }
 
 local textures = {
     idle = nil,
     time = nil,
     complete = nil,
+    countdownFrames = nil,
 }
 
 local function getSprites()
@@ -27,6 +29,18 @@ local function getSprites()
     end
     if not textures.complete then
         textures.complete = getTexture("media/ui/SaveYourWorld/complite_save.png")
+    end
+    if not textures.countdownFrames then
+        local frames = {}
+        local count = SaveYourWorld.COUNTDOWN_FRAME_COUNT or 30
+        for i = 1, count do
+            local path = string.format("media/ui/SaveYourWorld/frames/time_save_%02d.png", i)
+            local tex = getTexture(path)
+            if tex then
+                table.insert(frames, tex)
+            end
+        end
+        textures.countdownFrames = frames
     end
     return textures
 end
@@ -101,6 +115,16 @@ function SaveYourWorld.startCountdownIndicator(durationMs)
     st.totalMs = durationMs or SaveYourWorld.COUNTDOWN_MS
     st.remainingMs = st.totalMs
     st.elapsedPulseMs = 0
+    st.previewMode = false
+end
+
+function SaveYourWorld.startPreviewSequence()
+    local st = SaveYourWorld.IndicatorState
+    st.mode = "countdown"
+    st.totalMs = SaveYourWorld.COUNTDOWN_MS
+    st.remainingMs = st.totalMs
+    st.elapsedPulseMs = 0
+    st.previewMode = true
 end
 
 function SaveYourWorld.showCompleteIndicator(durationMs)
@@ -109,6 +133,7 @@ function SaveYourWorld.showCompleteIndicator(durationMs)
     st.totalMs = durationMs or SaveYourWorld.COMPLETE_MS
     st.remainingMs = st.totalMs
     st.elapsedPulseMs = 0
+    st.previewMode = false
 end
 
 function SaveYourWorld.hideIndicator()
@@ -117,6 +142,7 @@ function SaveYourWorld.hideIndicator()
     st.remainingMs = 0
     st.totalMs = 0
     st.elapsedPulseMs = 0
+    st.previewMode = false
 end
 
 -- Advances visual timer using UI render frame delta (clamped so synchronous save freeze doesn't eat the 1s complete icon)
@@ -142,11 +168,15 @@ local function tickIndicatorVisuals()
     local dt = math.max(0, math.min(rawDt, 100))
     st.elapsedPulseMs = st.elapsedPulseMs + dt
 
-    -- Note: during "countdown", SaveYourWorld_Client controls transition to "complete",
-    -- except when triggered by a remote server broadcast where Client doesn't own the save call.
-    if st.mode == "complete" or SaveYourWorld.remoteCountdownActive then
+    -- During "countdown", SaveYourWorld_Client controls transition to "complete",
+    -- except for remote server broadcasts or Mod Options test previews.
+    if st.mode == "complete" or st.previewMode or SaveYourWorld.remoteCountdownActive then
         st.remainingMs = st.remainingMs - dt
         if st.remainingMs <= 0 then
+            if st.mode == "countdown" and st.previewMode then
+                SaveYourWorld.showCompleteIndicator(SaveYourWorld.COMPLETE_MS)
+                return
+            end
             if st.mode == "countdown" and SaveYourWorld.remoteCountdownActive then
                 SaveYourWorld.remoteCountdownActive = false
             end
@@ -160,7 +190,7 @@ function SaveYourWorld.drawIndicatorOnElement(uiElem)
 
     local st = SaveYourWorld.IndicatorState
     if st.mode == "none" then return end
-    if not SaveYourWorld.shouldShowIndicator() then return end
+    if not st.previewMode and not SaveYourWorld.shouldShowIndicator() then return end
     if SaveYourWorld.dragOverlay and SaveYourWorld.dragOverlay:isVisible() then return end
 
     local spr = getSprites()
@@ -168,10 +198,13 @@ function SaveYourWorld.drawIndicatorOnElement(uiElem)
     local alpha = 1.0
 
     if st.mode == "countdown" then
-        tex = spr.time
-        -- Gentle breathing pulse during the 3-second countdown
-        local wave = math.sin((st.elapsedPulseMs / 1000.0) * math.pi * 2.5)
-        alpha = 0.86 + 0.14 * wave
+        local frames = spr.countdownFrames
+        if frames and #frames > 0 then
+            local frameIdx = (math.floor(st.elapsedPulseMs / 100.0) % #frames) + 1
+            tex = frames[frameIdx]
+        else
+            tex = spr.time
+        end
     elseif st.mode == "complete" then
         tex = spr.complete
         if st.remainingMs < 200 then
@@ -180,6 +213,9 @@ function SaveYourWorld.drawIndicatorOnElement(uiElem)
     end
 
     if not tex then return end
+
+    local opacity = SaveYourWorld.getIndicatorOpacity and SaveYourWorld.getIndicatorOpacity() or 1.0
+    alpha = math.max(0.0, math.min(1.0, alpha * opacity))
 
     local x, y, size = SaveYourWorld.getIndicatorScreenRect()
     uiElem:drawTextureScaled(tex, x, y, size, size, alpha, 1.0, 1.0, 1.0)
@@ -244,9 +280,9 @@ end
 Events.OnGameStart.Add(createHudInstance)
 Events.OnResolutionChange.Add(onResolutionChangeHud)
 
--- Called by SaveYourWorld_MainScreen inside MainScreen:render() so complete icon renders over Pause Menu
+-- Called by SaveYourWorld_MainScreen inside MainScreen:render() so indicator & test preview render over menus
 function SaveYourWorld.renderOnMainScreen(mainScreen)
-    if not mainScreen or not mainScreen.inGame then return end
+    if not mainScreen then return end
     SaveYourWorld.drawIndicatorOnElement(mainScreen)
 end
 

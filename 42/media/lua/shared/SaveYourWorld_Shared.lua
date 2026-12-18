@@ -21,6 +21,15 @@ SaveYourWorld.SIZE_MEDIUM = 2  -- 256x256
 SaveYourWorld.SIZE_LARGE = 3   -- 512x512
 SaveYourWorld.SIZE_CUSTOM = 4  -- Custom pixel size
 
+-- Save sound modes (matches ComboBox indices in ModOptions)
+SaveYourWorld.SOUND_OFF = 1
+SaveYourWorld.SOUND_DEFAULT = 2
+SaveYourWorld.SOUND_UI_CLICK = 3
+SaveYourWorld.SOUND_CUSTOM = 4
+
+-- Animated countdown sprite frames (30 frames x 100ms = 3000ms)
+SaveYourWorld.COUNTDOWN_FRAME_COUNT = 30
+
 function SaveYourWorld.getSandboxTable()
     if SandboxVars and SandboxVars.SaveYourWorld then
         return SandboxVars.SaveYourWorld

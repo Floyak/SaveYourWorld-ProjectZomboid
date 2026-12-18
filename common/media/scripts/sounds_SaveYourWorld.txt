@@ -1,0 +1,24 @@
+module Base
+{
+    sound SaveYourWorld_Save
+    {
+        category = UI,
+        is3D = false,
+        clip
+        {
+            file = media/sound/SaveYourWorld/save.ogg,
+            volume = 1.0,
+        }
+    }
+
+    sound SaveYourWorld_Custom
+    {
+        category = UI,
+        is3D = false,
+        clip
+        {
+            file = media/sound/SaveYourWorld/custom_save.ogg,
+            volume = 1.0,
+        }
+    }
+}

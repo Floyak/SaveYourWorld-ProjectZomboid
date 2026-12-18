@@ -35,6 +35,9 @@ local function layoutInGamePauseMenu(self)
             if SaveYourWorld.getPauseMenuSaveLabel then
                 self.saveWorldOption.name = SaveYourWorld.getPauseMenuSaveLabel()
             end
+            if SaveYourWorld.getPauseMenuSaveTooltip then
+                self.saveWorldOption.tooltip = SaveYourWorld.getPauseMenuSaveTooltip()
+            end
             if SaveYourWorld.isManualSaveOnCooldown() then
                 self.saveWorldOption:setColor(0.55, 0.85, 0.55)
             else
@@ -162,8 +165,8 @@ function MainScreen:render(...)
     orig_MainScreen_render(self, ...)
     if self.inGame then
         layoutInGamePauseMenu(self)
-        SaveYourWorld.renderOnMainScreen(self)
     end
+    SaveYourWorld.renderOnMainScreen(self)
 end
 
 MainScreen.onMenuItemMouseDownMainMenu = function(item, x, y)

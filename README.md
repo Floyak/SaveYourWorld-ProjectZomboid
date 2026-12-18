@@ -1,61 +1,22 @@
-# SaveYourWorld
+# SaveYourWorld (Build 42)
 
-**Build 42** | **Singleplayer & Co-op Host / Admin** | **Safe to add or remove mid-save**
+Made this mod after losing a bunch of progress to random crashes and power outages. Normally Zomboid only saves properly when you quit back to the main menu, so if the game freezes or crashes mid-session you can lose hours of looting and base building.
 
-Ever lost hours of base-building, looting, or driving because Project Zomboid crashed, froze, or the power went out? By default, Zomboid only flushes your active save safely when you quit to the main menu.
+SaveYourWorld automatically saves your world on a real-time timer and gives you a manual Save button and Quick Save hotkey so you don't have to quit to menu just to save.
 
-**SaveYourWorld** fixes that. It periodically saves your world in the background on a real-time timer, gives you a configurable **Quick Save hotkey** (`F7` by default), adds a native **SAVE (8 minutes ago)** button right inside the `ESC` pause menu, and warns you with a resolution-scaled pixel-art SD card indicator — while making sure an autosave **never** stutters your game in the middle of a fight or a car crash.
+## What it does
+- **Auto-save timer:** Saves every 30 real-time minutes by default (you can change it from 1 to 240 min in Sandbox Options). The timer pauses whenever your game is paused.
+- **Doesn't freeze you mid-fight:** Because saving causes a short stutter, the mod waits if zombies are chasing or right next to you, if you're attacking, climbing a fence/window, on fire, or driving faster than 3 km/h. If danger shows up during the 3-second warning, it cancels and waits until you're safe.
+- **Pause menu SAVE button:** Adds a `SAVE` button right under `RESUME` in the ESC menu. Once you've saved, it shows `SAVE (8 minutes ago)` etc., and hovering over it tells you how long until the next auto-save and your Quick Save key.
+- **Quick Save hotkey:** Press `F7` in-game to save right away without opening any menus. You can rebind or clear it in Mod Options (it won't trigger while typing in chat or search boxes).
+- **Animated SD card indicator:** Plays a 3-second animated stopwatch SD card before an auto-save and a 1-second checkmark when it finishes. Scales automatically to your screen resolution. You can tweak opacity, size (Small/Medium/Large/Custom), pick a corner, or drag-and-drop it anywhere on screen.
+- **Optional save sound:** Off by default. You can turn on the built-in sound, a vanilla UI click, or use your own audio file from your PC (just click **Open Sound Folder** in Mod Options and replace `custom_save.ogg`, then restart the game). There's also a **Test Indicator & Sound** button to preview everything live.
+- **Singleplayer & Co-op / Admin:** Works in Solo (`save(true)`) and for Co-op Hosts / Server Admins (`/save`, syncing the 3-second warning icon to other players). Regular non-admin clients won't see the Save button.
 
----
+## Notes
+- Safe to add or remove on existing saves at any time.
+- This saves your current world slot to disk (just like quitting to the main menu). It does **not** create separate rollback backup folders, so it's for crash protection rather than undoing character death.
+- Tested on Build 42 (42.15+, including 42.20.4, 42.22, and 42.23).
 
-## Features
-
-- **Real-Time Auto-Save (Pauses When You Pause)**
-  Automatically saves your world every **30 real-time minutes** by default (configurable from `1` to `240` minutes in **Sandbox Options**). If you pause the game or open the `ESC` menu, the timer pauses too.
-- **Smart Microfreeze Protection**
-  Saving in Zomboid causes a brief micro-stutter. If your timer hits zero while zombies are chasing you, right next to you, while you're swinging a weapon, climbing a fence/window, on fire, or driving faster than `3 km/h`, **SaveYourWorld** holds off — and even cancels an active 3-second countdown if danger suddenly appears — waiting until things calm down.
-- **Configurable Quick Save Hotkey (`F7`)**
-  Save on the spot without opening any menus! Bound to **`F7`** by default (unused in vanilla Build 42 so it never conflicts with `F2–F6` time controls), and freely rebindable or disableable in **`Options -> Mods -> SaveYourWorld`**. Automatically ignored while typing in chat or UI search boxes.
-- **Pause Menu `SAVE (X minutes ago)` Button**
-  Adds a clean **SAVE** button directly below **RESUME** in the `ESC` menu (mouse & controller friendly) that dynamically shows how long ago your world was last saved — e.g. `SAVE (just now)` or `SAVE (8 minutes ago)` (can be toggled on/off in Mod Options).
-- **Solo & Co-op / Server Support**
-  - **Singleplayer:** Flushes world and character progress directly to disk (`save(true)`) without leaving your session.
-  - **Co-op Host / Admin:** Uses `/save` and syncs the 3-second save warning icon to connected players. Hidden for regular non-admin players.
-- **Resolution-Adaptive SD Card HUD Indicator**
-  - Shows a **3-second** countdown icon (`time_save`) before an autosave and a **1-second** checkmark (`complite_save`) once saved.
-  - Automatically scales proportionally to your screen or window resolution (`1080p` reference, so it keeps the exact same screen proportion on `720p`, windowed mode, `1440p`, `4K`, or ultrawide).
-  - Configure everything live in **`Options -> Mods -> SaveYourWorld`**:
-    - Toggle the indicator or `SAVE (...)` timestamp **On / Off**
-    - Pick a size: **Small (`128x128`)**, **Medium (`256x256`)**, **Large (`512x512`)**, or **Custom (`16–512 px`)**
-    - Pick a corner (**Bottom Left**, **Bottom Right**, **Top Left**, **Top Right**) or **Custom** — with X/Y sliders and a live **Drag & Drop** mode right on your HUD.
-
----
-
-## FAQ
-
-**Is this safe to add or remove mid-save?**
-Yes. **SaveYourWorld** does not add items, traits, or map changes — you can enable or disable it on an existing save at any time without breaking anything.
-
-**Does this let me reload after my character dies?**
-No. It flushes your *current* save slot to disk (just like quitting to the main menu and loading back in), protecting you from crashes, mod errors, and power outages — it does not create separate rollback backup folders.
-
-**Where do I change the settings?**
-- **Auto-save timer & combat protection:** `Sandbox Options -> SaveYourWorld`
-- **Quick Save hotkey, `SAVE (...)` label timer, icon visibility, size & screen position:** `Options -> Mods -> SaveYourWorld`
-
----
-
-## Compatibility
-
-- **Project Zomboid Build 42** (`42.15+`, tested/compatible with `42.20.4`, `42.22.x`, and `42.23`).
-- Does **not** use `loadstring` / `loadstream` and follows the Build 42 `common/` + `42/` mod layout and UTF-8 `.json` translations.
-
----
-
-## Installation
-
-- **Steam Workshop:** [SaveYourWorld on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851015267)
-- **Manual:** Download or clone this repository into your Project Zomboid `mods/` folder:
-  - **Windows:** `C:\Users\<Username>\Zomboid\mods\SaveYourWorld`
-  - **Linux:** `~/Zomboid/mods/SaveYourWorld`
-  Then enable **SaveYourWorld** in the in-game **Mods** menu.
+## Links
+- Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3851015267

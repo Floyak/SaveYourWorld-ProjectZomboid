@@ -22,6 +22,59 @@ function SaveYourWorld.onClickDragPositionBtn()
     end
 end
 
+function SaveYourWorld.onClickOpenSoundFolder()
+    if not showFolderInDesktop or not getModInfoByID then return end
+    local modInfo = getModInfoByID(SaveYourWorld.MOD_ID)
+    if not modInfo then return end
+
+    local sep = (getFileSeparator and getFileSeparator()) or "/"
+    local baseDir = nil
+    if modInfo.getCommonDir then
+        baseDir = modInfo:getCommonDir()
+    end
+    if not baseDir or baseDir == "" then
+        if modInfo.getDir then
+            baseDir = modInfo:getDir() .. sep .. "common"
+        end
+    end
+    if not baseDir or baseDir == "" then return end
+
+    local soundDir = baseDir .. sep .. "media" .. sep .. "sound" .. sep .. "SaveYourWorld"
+    pcall(showFolderInDesktop, soundDir)
+end
+
+local function getLiveOptionValue(optId)
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if not opts then return nil end
+    local opt = opts:getOption(optId)
+    if not opt then return nil end
+
+    if MainOptions and MainOptions.instance and MainOptions.instance:isVisible() and opt.element then
+        if opt.type == "combobox" and opt.element.selected then
+            return opt.element.selected
+        elseif opt.type == "slider" and opt.element.getCurrentValue then
+            return opt.element:getCurrentValue()
+        elseif opt.type == "tickbox" and opt.element.isSelected then
+            return opt.element:isSelected(1) == true
+        end
+    end
+
+    if opt.getValue then
+        return opt:getValue()
+    end
+    return nil
+end
+
+function SaveYourWorld.onClickTestPreview()
+    local liveSound = tonumber(getLiveOptionValue("SaveSound")) or SaveYourWorld.getSaveSoundMode()
+    if SaveYourWorld.playSaveSound then
+        SaveYourWorld.playSaveSound(liveSound)
+    end
+    if SaveYourWorld.startPreviewSequence then
+        SaveYourWorld.startPreviewSequence()
+    end
+end
+
 local function initModOptions()
     if not PZAPI or not PZAPI.ModOptions then return end
 
@@ -47,11 +100,40 @@ local function initModOptions()
 
     opts:addSeparator()
 
+    local soundCombo = opts:addComboBox(
+        "SaveSound",
+        "UI_SaveYourWorld_SaveSound",
+        "UI_SaveYourWorld_SaveSound_tooltip"
+    )
+    soundCombo:addItem("UI_SaveYourWorld_Sound_Off", true)
+    soundCombo:addItem("UI_SaveYourWorld_Sound_Default", false)
+    soundCombo:addItem("UI_SaveYourWorld_Sound_VanillaClick", false)
+    soundCombo:addItem("UI_SaveYourWorld_Sound_Custom", false)
+
+    opts:addButton(
+        "OpenSoundFolderBtn",
+        "UI_SaveYourWorld_OpenSoundFolderBtn",
+        "UI_SaveYourWorld_OpenSoundFolderBtn_tooltip",
+        SaveYourWorld.onClickOpenSoundFolder
+    )
+
+    opts:addSeparator()
+
     opts:addTickBox(
         "ShowIndicator",
         "UI_SaveYourWorld_ShowIndicator",
         true,
         "UI_SaveYourWorld_ShowIndicator_tooltip"
+    )
+
+    opts:addSlider(
+        "IndicatorOpacity",
+        "UI_SaveYourWorld_IndicatorOpacity",
+        10,
+        100,
+        5,
+        100,
+        "UI_SaveYourWorld_IndicatorOpacity_tooltip"
     )
 
     local sizeCombo = opts:addComboBox(
@@ -111,6 +193,13 @@ local function initModOptions()
         "UI_SaveYourWorld_MoveBtn_tooltip",
         SaveYourWorld.onClickDragPositionBtn
     )
+
+    opts:addButton(
+        "TestPreviewBtn",
+        "UI_SaveYourWorld_TestPreviewBtn",
+        "UI_SaveYourWorld_TestPreviewBtn_tooltip",
+        SaveYourWorld.onClickTestPreview
+    )
 end
 
 initModOptions()
@@ -158,70 +247,88 @@ function SaveYourWorld.shouldShowPauseTimer()
     return true
 end
 
-function SaveYourWorld.shouldShowIndicator()
+function SaveYourWorld.getSaveSoundMode()
     local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
     if opts then
-        local opt = opts:getOption("ShowIndicator")
+        local opt = opts:getOption("SaveSound")
         if opt and opt.getValue then
-            return opt:getValue() == true
-        end
-    end
-    return true
-end
-
-function SaveYourWorld.getIndicatorSizeMode()
-    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
-    if opts then
-        local opt = opts:getOption("IndicatorSize")
-        if opt and opt.getValue then
-            local val = tonumber(opt:getValue()) or SaveYourWorld.SIZE_SMALL
+            local val = tonumber(opt:getValue()) or SaveYourWorld.SOUND_OFF
             if val >= 1 and val <= 4 then
                 return val
             end
         end
     end
+    return SaveYourWorld.SOUND_OFF
+end
+
+function SaveYourWorld.playSaveSound(modeOverride)
+    local mode = modeOverride or SaveYourWorld.getSaveSoundMode()
+    if mode == SaveYourWorld.SOUND_OFF then
+        return false
+    end
+
+    local soundName = nil
+    if mode == SaveYourWorld.SOUND_DEFAULT then
+        soundName = "SaveYourWorld_Save"
+    elseif mode == SaveYourWorld.SOUND_UI_CLICK then
+        soundName = "UIActivateMainMenuItem"
+    elseif mode == SaveYourWorld.SOUND_CUSTOM then
+        soundName = "SaveYourWorld_Custom"
+    end
+    if not soundName then
+        return false
+    end
+
+    if getSoundManager then
+        local sm = getSoundManager()
+        if sm and sm.playUISound then
+            local ok = pcall(function()
+                sm:playUISound(soundName)
+            end)
+            return ok
+        end
+    end
+    return false
+end
+
+function SaveYourWorld.shouldShowIndicator()
+    local live = getLiveOptionValue("ShowIndicator")
+    if live ~= nil then
+        return live == true
+    end
+    return true
+end
+
+function SaveYourWorld.getIndicatorOpacity()
+    local pct = tonumber(getLiveOptionValue("IndicatorOpacity")) or 100
+    pct = math.max(10, math.min(100, pct))
+    return pct / 100.0
+end
+
+function SaveYourWorld.getIndicatorSizeMode()
+    local val = tonumber(getLiveOptionValue("IndicatorSize")) or SaveYourWorld.SIZE_SMALL
+    if val >= 1 and val <= 4 then
+        return val
+    end
     return SaveYourWorld.SIZE_SMALL
 end
 
 function SaveYourWorld.getCustomIndicatorSize()
-    local px = 128
-    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
-    if opts then
-        local opt = opts:getOption("CustomSize")
-        if opt and opt.getValue then
-            px = tonumber(opt:getValue()) or px
-        end
-    end
+    local px = tonumber(getLiveOptionValue("CustomSize")) or 128
     return math.max(16, math.min(512, math.floor(px + 0.5)))
 end
 
 function SaveYourWorld.getIndicatorPositionMode()
-    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
-    if opts then
-        local opt = opts:getOption("IndicatorPosition")
-        if opt and opt.getValue then
-            local val = tonumber(opt:getValue()) or SaveYourWorld.POS_BOTTOM_LEFT
-            if val >= 1 and val <= 5 then
-                return val
-            end
-        end
+    local val = tonumber(getLiveOptionValue("IndicatorPosition")) or SaveYourWorld.POS_BOTTOM_LEFT
+    if val >= 1 and val <= 5 then
+        return val
     end
     return SaveYourWorld.POS_BOTTOM_LEFT
 end
 
 function SaveYourWorld.getCustomPercent()
-    local pctX, pctY = 3, 90
-    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
-    if opts then
-        local optX = opts:getOption("CustomX")
-        local optY = opts:getOption("CustomY")
-        if optX and optX.getValue then
-            pctX = tonumber(optX:getValue()) or pctX
-        end
-        if optY and optY.getValue then
-            pctY = tonumber(optY:getValue()) or pctY
-        end
-    end
+    local pctX = tonumber(getLiveOptionValue("CustomX")) or 3
+    local pctY = tonumber(getLiveOptionValue("CustomY")) or 90
     pctX = math.max(0, math.min(100, pctX))
     pctY = math.max(0, math.min(100, pctY))
     return pctX, pctY

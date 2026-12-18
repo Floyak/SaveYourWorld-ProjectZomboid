@@ -198,9 +198,56 @@ function SaveYourWorld.performSave(isManual)
         SaveYourWorld.Runtime.lastManualSaveMs = doneNow
     end
 
+    if SaveYourWorld.playSaveSound then
+        SaveYourWorld.playSaveSound()
+    end
     SaveYourWorld.showCompleteIndicator(SaveYourWorld.COMPLETE_MS)
     print("[SaveYourWorld] World saved (" .. (isManual and "Manual" or "Auto-Save") .. ").")
     return true
+end
+
+local function formatRemainingDuration(totalSec)
+    if totalSec >= 3600 then
+        local h = math.floor(totalSec / 3600)
+        local m = math.floor((totalSec % 3600) / 60)
+        local s = totalSec % 60
+        return string.format("%dh %02dm %02ds", h, m, s)
+    elseif totalSec >= 60 then
+        local m = math.floor(totalSec / 60)
+        local s = totalSec % 60
+        return string.format("%dm %02ds", m, s)
+    else
+        return string.format("%ds", totalSec)
+    end
+end
+
+function SaveYourWorld.getPauseMenuSaveTooltip()
+    local parts = {}
+    local rt = SaveYourWorld.Runtime
+
+    if isLocalAutoSaveAuthority() then
+        if not SaveYourWorld.isAutoSaveEnabled() then
+            table.insert(parts, getText("UI_SaveYourWorld_Tooltip_AutoOff"))
+        elseif rt.state == "waiting_safe" then
+            table.insert(parts, getText("UI_SaveYourWorld_Tooltip_WaitingSafe"))
+        elseif rt.state == "countdown" then
+            table.insert(parts, getText("UI_SaveYourWorld_Tooltip_SavingSoon"))
+        else
+            local remMs = math.max(0, SaveYourWorld.getIntervalMs() - rt.elapsedMs)
+            local totalSec = math.max(0, math.ceil(remMs / 1000))
+            table.insert(parts, getText("UI_SaveYourWorld_Tooltip_NextIn", formatRemainingDuration(totalSec)))
+        end
+    end
+
+    local hk = SaveYourWorld.getQuickSaveKeyLabel and SaveYourWorld.getQuickSaveKeyLabel() or nil
+    if hk then
+        table.insert(parts, getText("UI_SaveYourWorld_Tooltip_Hotkey", hk))
+    end
+
+    if #parts == 0 then
+        return nil
+    end
+    return table.concat(parts, "  |  ")
 end
 
 function SaveYourWorld.getPauseMenuSaveLabel()
@@ -287,14 +334,7 @@ local function onQuickSaveKeyPressed(key)
         return
     end
 
-    if SaveYourWorld.performSave(true) then
-        if getSoundManager then
-            local sm = getSoundManager()
-            if sm and sm.playUISound then
-                sm:playUISound("UIActivateMainMenuItem")
-            end
-        end
-    end
+    SaveYourWorld.performSave(true)
 end
 
 local function notifyCoopClientsPhase(phase)
