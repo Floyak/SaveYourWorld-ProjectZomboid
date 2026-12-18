@@ -98,6 +98,13 @@ local function initModOptions()
         "UI_SaveYourWorld_ShowPauseTimer_tooltip"
     )
 
+    opts:addTickBox(
+        "EnableBackupTrigger",
+        "UI_SaveYourWorld_EnableBackupTrigger",
+        true,
+        "UI_SaveYourWorld_EnableBackupTrigger_tooltip"
+    )
+
     opts:addSeparator()
 
     local soundCombo = opts:addComboBox(
@@ -240,6 +247,17 @@ function SaveYourWorld.shouldShowPauseTimer()
     local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
     if opts then
         local opt = opts:getOption("ShowPauseTimer")
+        if opt and opt.getValue then
+            return opt:getValue() == true
+        end
+    end
+    return true
+end
+
+function SaveYourWorld.shouldWriteBackupTrigger()
+    local opts = SaveYourWorld.modOptions or (PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(SaveYourWorld.MOD_ID))
+    if opts then
+        local opt = opts:getOption("EnableBackupTrigger")
         if opt and opt.getValue then
             return opt:getValue() == true
         end

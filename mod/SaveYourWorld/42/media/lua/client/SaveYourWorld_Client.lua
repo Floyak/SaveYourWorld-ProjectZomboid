@@ -156,6 +156,55 @@ function SaveYourWorld.resetAutoSaveCycle()
     rt.lastTickRealMs = getTimestampMs and getTimestampMs() or nil
 end
 
+-- Writes a lightweight signal file in Zomboid/Lua/ for the optional Backup Companion utility
+function SaveYourWorld.writeBackupTrigger(isManual)
+    if isClient() then
+        return false
+    end
+    if SaveYourWorld.shouldWriteBackupTrigger and not SaveYourWorld.shouldWriteBackupTrigger() then
+        return false
+    end
+    if not getFileWriter or not getWorld then
+        return false
+    end
+
+    local ok = pcall(function()
+        local worldObj = getWorld()
+        if not worldObj then return end
+        local worldName = worldObj.getWorld and tostring(worldObj:getWorld() or "") or ""
+        if worldName == "" then return end
+
+        local gameMode = ""
+        if worldObj.getGameMode then
+            local gm = worldObj:getGameMode()
+            if gm then
+                gameMode = (type(gm) == "table" or type(gm) == "userdata") and gm.toString and gm:toString() or tostring(gm)
+            end
+        end
+        if gameMode == "" and getCore and getCore().getGameMode then
+            gameMode = tostring(getCore():getGameMode() or "")
+        end
+
+        local saveDir = ""
+        if getAbsoluteSaveFolderName and gameMode ~= "" then
+            saveDir = tostring(getAbsoluteSaveFolderName(gameMode .. "/" .. worldName) or "")
+        end
+
+        local stamp = getTimestampMs and getTimestampMs() or 0
+        local writer = getFileWriter("SaveYourWorld_backup_trigger.txt", true, false)
+        if writer then
+            writer:write("timestamp=" .. tostring(stamp) .. "\n")
+            writer:write("world=" .. worldName .. "\n")
+            writer:write("mode=" .. gameMode .. "\n")
+            writer:write("save_dir=" .. saveDir .. "\n")
+            writer:write("reason=" .. (isManual and "manual" or "auto") .. "\n")
+            writer:write("version=1.3.0\n")
+            writer:close()
+        end
+    end)
+    return ok
+end
+
 -- Performs the actual engine save for Solo or Co-op Host / Server Admin
 function SaveYourWorld.performSave(isManual)
     if not SaveYourWorld.canControlWorldSave() then
@@ -201,6 +250,7 @@ function SaveYourWorld.performSave(isManual)
     if SaveYourWorld.playSaveSound then
         SaveYourWorld.playSaveSound()
     end
+    SaveYourWorld.writeBackupTrigger(isManual)
     SaveYourWorld.showCompleteIndicator(SaveYourWorld.COMPLETE_MS)
     print("[SaveYourWorld] World saved (" .. (isManual and "Manual" or "Auto-Save") .. ").")
     return true
